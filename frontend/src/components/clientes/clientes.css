@@ -1,0 +1,19 @@
+.cli-mensaje {
+  margin-bottom: 1rem;
+}
+
+.cli-nombre {
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.cli-ruc {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.8rem;
+  color: #334155;
+}
+
+.cli-contacto {
+  display: block;
+  overflow-wrap: anywhere;
+}

@@ -1,0 +1,13 @@
+.cat-mensaje {
+  margin-bottom: 1rem;
+}
+
+.cat-nombre {
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.cat-descripcion {
+  color: var(--color-texto-suave);
+  font-size: 0.84rem;
+}

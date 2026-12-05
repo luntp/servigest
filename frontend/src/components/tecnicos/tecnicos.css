@@ -1,0 +1,20 @@
+.tec-mensaje {
+  margin-bottom: 1rem;
+}
+
+.tec-nombre {
+  display: block;
+  font-weight: 600;
+  color: var(--color-texto);
+}
+
+.tec-carga {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.tec-carga-completa {
+  color: var(--color-error);
+}

@@ -1,0 +1,46 @@
+.perfil-panel {
+  max-width: 760px;
+}
+
+.perfil-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.perfil-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 4.2rem;
+  height: 4.2rem;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.perfil-nombre {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.perfil-correo {
+  margin: 0.1rem 0 0.4rem;
+  color: var(--color-texto-suave);
+  font-size: 0.84rem;
+}
+
+@media (max-width: 480px) {
+  .perfil-cabecera {
+    align-items: flex-start;
+  }
+
+  .perfil-avatar {
+    width: 3.4rem;
+    height: 3.4rem;
+    font-size: 1.1rem;
+  }
+}
