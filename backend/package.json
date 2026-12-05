@@ -1,0 +1,33 @@
+{
+  "name": "servigest-backend",
+  "version": "1.0.0",
+  "description": "API REST para la gestión de solicitudes de servicios",
+  "main": "src/server.js",
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon src/server.js",
+    "start": "node src/server.js",
+    "setup": "prisma migrate dev && node prisma/seed.js",
+    "seed": "node prisma/seed.js",
+    "pruebas": "node --test pruebas/"
+  },
+  "keywords": [
+    "api",
+    "node"
+  ],
+  "author": "Damian Luis",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.2",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.2",
+    "mysql2": "^3.24.6"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14",
+    "prisma": "^6.19.3"
+  }
+}

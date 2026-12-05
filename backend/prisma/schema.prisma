@@ -1,0 +1,208 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum RolUsuario {
+  administrador
+  coordinador
+  tecnico
+  cliente
+}
+
+enum DisponibilidadTecnico {
+  disponible
+  ocupado
+  inactivo
+}
+
+enum PrioridadSolicitud {
+  critica
+  alta
+  media
+  baja
+}
+
+enum EstadoSolicitud {
+  registrada
+  aprobada
+  asignada
+  en_proceso
+  pendiente_informacion
+  resuelta
+  cerrada
+  cancelada
+}
+
+model Usuario {
+  id        Int      @id @default(autoincrement())
+  nombre    String   @db.VarChar(100)
+  correo    String   @unique @db.VarChar(100)
+  claveHash String   @db.VarChar(255)
+  rol       RolUsuario
+  activo    Boolean  @default(true)
+  clienteId Int?
+  tecnicoId Int?
+  creadoEn  DateTime @default(now())
+
+  cliente        Cliente?              @relation(fields: [clienteId], references: [id])
+  tecnico        Tecnico?              @relation(fields: [tecnicoId], references: [id])
+  asignaciones   Asignacion[]
+  historial      HistorialSolicitud[]
+  notificaciones Notificacion[]
+
+  @@map("usuarios")
+}
+
+model Cliente {
+  id       Int      @id @default(autoincrement())
+  nombre   String   @db.VarChar(100)
+  ruc      String   @unique @db.VarChar(13)
+  correo   String   @db.VarChar(100)
+  telefono String   @db.VarChar(15)
+  sede     String   @db.VarChar(100)
+  activo   Boolean  @default(true)
+  creadoEn DateTime @default(now())
+
+  usuarios    Usuario[]
+  solicitudes Solicitud[]
+
+  @@map("clientes")
+}
+
+model Especialidad {
+  id          Int     @id @default(autoincrement())
+  nombre      String  @unique @db.VarChar(100)
+  descripcion String  @db.VarChar(255)
+  activo      Boolean @default(true)
+
+  tecnicos    Tecnico[]
+  categorias  CategoriaServicio[]
+  solicitudes Solicitud[]
+
+  @@map("especialidades")
+}
+
+model CategoriaServicio {
+  id             Int     @id @default(autoincrement())
+  nombre         String  @db.VarChar(100)
+  especialidadId Int
+  activo         Boolean @default(true)
+
+  especialidad Especialidad @relation(fields: [especialidadId], references: [id])
+  solicitudes  Solicitud[]
+
+  @@unique([nombre, especialidadId])
+  @@map("categorias_servicio")
+}
+
+model Tecnico {
+  id             Int                   @id @default(autoincrement())
+  nombre         String                @db.VarChar(100)
+  correo         String                @unique @db.VarChar(100)
+  telefono       String                @db.VarChar(15)
+  especialidadId Int
+  disponibilidad DisponibilidadTecnico @default(disponible)
+  cargaMaxima    Int                   @default(5)
+  activo         Boolean               @default(true)
+
+  especialidad Especialidad @relation(fields: [especialidadId], references: [id])
+  usuarios     Usuario[]
+  solicitudes  Solicitud[]
+  asignaciones Asignacion[]
+
+  @@map("tecnicos")
+}
+
+model ParametroOperativo {
+  clave       String @id @db.VarChar(50)
+  valor       String @db.VarChar(100)
+  descripcion String @db.VarChar(255)
+
+  @@map("parametros_operativos")
+}
+
+model Solicitud {
+  id             Int                @id @default(autoincrement())
+  codigo         String             @unique @db.VarChar(20)
+  clienteId      Int
+  categoriaId    Int
+  especialidadId Int
+  prioridad      PrioridadSolicitud
+  descripcion    String             @db.VarChar(500)
+  sede           String             @db.VarChar(100)
+  equipo         String             @db.VarChar(100)
+  adjunto        String?            @db.VarChar(255)
+  estado         EstadoSolicitud    @default(registrada)
+  tecnicoId      Int?
+  fechaRegistro  DateTime           @default(now())
+  fechaLimite    DateTime
+  fechaCierre    DateTime?
+  resolucion     String?            @db.VarChar(500)
+
+  cliente        Cliente              @relation(fields: [clienteId], references: [id])
+  categoria      CategoriaServicio    @relation(fields: [categoriaId], references: [id])
+  especialidad   Especialidad         @relation(fields: [especialidadId], references: [id])
+  tecnico        Tecnico?             @relation(fields: [tecnicoId], references: [id])
+  asignaciones   Asignacion[]
+  historial      HistorialSolicitud[]
+  notificaciones Notificacion[]
+
+  @@index([estado, prioridad, fechaRegistro])
+  @@index([clienteId])
+  @@index([tecnicoId])
+  @@map("solicitudes")
+}
+
+model Asignacion {
+  id          Int      @id @default(autoincrement())
+  solicitudId Int
+  tecnicoId   Int
+  asignadoPor Int
+  motivo      String?  @db.VarChar(255)
+  fecha       DateTime @default(now())
+  activa      Boolean  @default(true)
+
+  solicitud Solicitud @relation(fields: [solicitudId], references: [id])
+  tecnico   Tecnico   @relation(fields: [tecnicoId], references: [id])
+  usuario   Usuario   @relation(fields: [asignadoPor], references: [id])
+
+  @@index([solicitudId, activa])
+  @@map("asignaciones")
+}
+
+model HistorialSolicitud {
+  id             Int              @id @default(autoincrement())
+  solicitudId    Int
+  estadoAnterior EstadoSolicitud?
+  estadoNuevo    EstadoSolicitud
+  usuarioId      Int
+  fecha          DateTime         @default(now())
+  comentario     String?          @db.VarChar(255)
+
+  solicitud Solicitud @relation(fields: [solicitudId], references: [id])
+  usuario   Usuario   @relation(fields: [usuarioId], references: [id])
+
+  @@index([solicitudId, fecha])
+  @@map("historial_solicitud")
+}
+
+model Notificacion {
+  id          Int      @id @default(autoincrement())
+  usuarioId   Int
+  solicitudId Int?
+  tipo        String   @db.VarChar(50)
+  mensaje     String   @db.VarChar(255)
+  leida       Boolean  @default(false)
+  fecha       DateTime @default(now())
+
+  usuario   Usuario    @relation(fields: [usuarioId], references: [id])
+  solicitud Solicitud? @relation(fields: [solicitudId], references: [id])
+
+  @@index([usuarioId, leida])
+  @@map("notificaciones")
+}

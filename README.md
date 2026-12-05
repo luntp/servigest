@@ -1,6 +1,6 @@
 # ServiGest
 
-Plataforma web para la gestión de solicitudes de servicios, asignación de recursos y seguimiento operativo.
+Plataforma web para la gestión de solicitudes de servicios técnicos, asignación de recursos y seguimiento operativo.
 
 ## Estructura
 
@@ -19,6 +19,30 @@ servigest/
 | John Taday | Solicitudes, asignaciones e historial |
 | Xavier Salazar | Dashboard, notificaciones en tiempo real e integración |
 
+## Requisitos
+
+- Node.js 20 o superior
+- MySQL 8 o MariaDB 10.6 o superior
+
+## Backend
+
+```bash
+cd backend
+npm install
+```
+
+Copiar `.env.example` a `.env` y completar la conexión a MySQL. Después:
+
+```bash
+npm run setup
+npm run dev
+```
+
+- API: `http://localhost:3000/api`
+- Estado del servicio: `GET /api/salud`
+
+`npm run setup` crea la base si no existe, aplica la migración y carga los datos iniciales.
+
 ## Frontend
 
 ```bash
@@ -29,8 +53,33 @@ npm run dev
 
 Abrir `http://localhost:5173`.
 
-La maqueta actual usa datos de prueba. Cuando la API esté disponible se configura la URL base en `frontend/.env`.
+## Usuarios de prueba
 
-## Backend
+Todos usan la clave `1234`.
 
-En desarrollo.
+| Correo | Rol |
+|---|---|
+| admin@servigest.ec | administrador |
+| coordinador@servigest.ec | coordinador |
+| tecnico@servigest.ec | técnico |
+| cliente@servigest.ec | cliente |
+
+## Endpoints
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| POST | /api/auth/login | Iniciar sesión |
+| GET | /api/solicitudes | Listado paginado y filtrado |
+| POST | /api/solicitudes | Registrar solicitud |
+| GET | /api/solicitudes/:id | Detalle de la solicitud |
+| PATCH | /api/solicitudes/:id/estado | Cambiar estado |
+| POST | /api/solicitudes/:id/asignaciones | Asignar técnico |
+| GET | /api/solicitudes/:id/historial | Historial de cambios |
+| GET | /api/dashboard/indicadores | Métricas del tablero |
+| GET | /api/notificaciones | Notificaciones del usuario |
+
+Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{ error: { code, message } }`.
+
+## Estado
+
+Backend: esquema, migración y datos iniciales listos. Autenticación, solicitudes, dashboard e integración del frontend en desarrollo.
