@@ -78,6 +78,8 @@ Todos usan la clave `1234`.
 | GET | /api/dashboard/indicadores | Métricas del tablero |
 | GET | /api/notificaciones | Notificaciones del usuario |
 
+Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos, y todas las escrituras, requieren rol administrador o coordinador. Las actualizaciones de catálogos usan `PUT`.
+
 Parámetros de `GET /api/solicitudes`: `page` (mayor o igual a 1), `limit` (1 a 50, por defecto 10), `estado`, `prioridad`, `clienteId`, `tecnicoId`, `desde`, `hasta`, `busqueda` y `sede`.
 
 Cuerpo de `POST /api/solicitudes`: `{ categoriaId, prioridad, descripcion, sede, equipo, adjunto? }`. Si la crea un administrador o coordinador debe incluir `clienteId`; si la crea un cliente, se toma de su usuario.
