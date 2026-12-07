@@ -9,7 +9,7 @@
     "start": "node src/server.js",
     "setup": "prisma migrate dev && node prisma/seed.js",
     "seed": "node prisma/seed.js",
-    "pruebas": "node --test pruebas/reglas.test.js pruebas/solicitudes.test.js"
+    "pruebas": "node --test pruebas/reglas.test.js pruebas/solicitudes.test.js pruebas/auth.test.js"
   },
   "keywords": [
     "api",
