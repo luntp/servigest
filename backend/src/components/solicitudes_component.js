@@ -8,7 +8,6 @@ import {
     error_internal
 } from '../responses/error.js';
 import {
-    ErrorNegocio,
     servicioListarSolicitudes,
     servicioRegistrarSolicitud,
     servicioObtenerDetalleSolicitud,
@@ -18,15 +17,16 @@ import {
 } from '../services/solicitudes_service.js';
 
 const parsearId = (valor) => {
-    const id = Number.parseInt(valor, 10);
-    if (!id || Number.isNaN(id) || id <= 0) {
+    if (typeof valor !== 'string' || !/^[1-9]\d*$/.test(valor)) {
         return null;
     }
-    return id;
+
+    const id = Number(valor);
+    return Number.isSafeInteger(id) ? id : null;
 };
 
 const manejarError = (res, error, contexto) => {
-    if (error instanceof ErrorNegocio) {
+    if (error && error.status && error.code) {
         switch (error.status) {
             case 400:
                 return res.status(400).json(error_bad_request(error.code, error.message));

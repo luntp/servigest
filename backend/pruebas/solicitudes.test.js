@@ -110,7 +110,7 @@ describe('Endpoints de solicitudes, asignaciones e historial (/api/solicitudes)'
     });
 
     it('GET /api/solicitudes lista las solicitudes filtradas y paginadas según el rol', async () => {
-        const res = await fetch(`${baseUrl}/solicitudes?pagina=1&limite=5&estado=registrada`, {
+        const res = await fetch(`${baseUrl}/solicitudes?page=1&limit=5&estado=registrada`, {
             headers: { Authorization: `Bearer ${tokenCliente}` }
         });
         const body = await res.json();
@@ -250,5 +250,34 @@ describe('Endpoints de solicitudes, asignaciones e historial (/api/solicitudes)'
             'resuelta',
             'cerrada'
         ]);
+    });
+
+    it('rechaza paginación fuera de rango y fechas inválidas con código 400', async () => {
+        const resLimite = await fetch(`${baseUrl}/solicitudes?limit=51`, {
+            headers: { Authorization: `Bearer ${tokenCliente}` }
+        });
+        assert.equal(resLimite.status, 400);
+
+        const resFecha = await fetch(`${baseUrl}/solicitudes?desde=no-es-fecha`, {
+            headers: { Authorization: `Bearer ${tokenCliente}` }
+        });
+        assert.equal(resFecha.status, 400);
+
+        const resRango = await fetch(`${baseUrl}/solicitudes?desde=2026-12-31&hasta=2026-12-01`, {
+            headers: { Authorization: `Bearer ${tokenCliente}` }
+        });
+        assert.equal(resRango.status, 400);
+    });
+
+    it('filtra las solicitudes por rango de fechas y devuelve los metadatos de paginación', async () => {
+        const res = await fetch(`${baseUrl}/solicitudes?desde=2020-01-01&hasta=2030-12-31&page=1&limit=10`, {
+            headers: { Authorization: `Bearer ${tokenCliente}` }
+        });
+        const body = await res.json();
+
+        assert.equal(res.status, 200);
+        assert.equal(body.meta.page, 1);
+        assert.equal(body.meta.limit, 10);
+        assert.ok(body.meta.total >= 1);
     });
 });

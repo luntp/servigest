@@ -50,6 +50,11 @@ export const calcularFechaLimite = (fechaBase, horas) => {
     return new Date(fechaBase.getTime() + (horas * 60 * 60 * 1000));
 };
 
+const parsearFecha = (valor) => {
+    const fecha = new Date(valor);
+    return Number.isNaN(fecha.getTime()) ? null : fecha;
+};
+
 export const esTransicionValida = (estadoActual, estadoNuevo) => {
     const permitidos = TRANSICIONES_VALIDAS[estadoActual] || [];
     return permitidos.includes(estadoNuevo);
@@ -90,8 +95,12 @@ export const validarReglasAsignacion = ({ solicitud, tecnico, cargaActual }) => 
         throw new ErrorNegocio(400, 'TECNICO_INACTIVO', 'El técnico seleccionado no está activo');
     }
 
-    if (tecnico.disponibilidad === 'inactivo') {
-        throw new ErrorNegocio(409, 'TECNICO_NO_DISPONIBLE', 'El técnico se encuentra inactivo');
+    if (tecnico.disponibilidad !== 'disponible') {
+        throw new ErrorNegocio(
+            409,
+            'TECNICO_NO_DISPONIBLE',
+            `El técnico no está disponible para recibir solicitudes (${tecnico.disponibilidad})`
+        );
     }
 
     if (tecnico.especialidadId !== solicitud.especialidadId) {
@@ -122,8 +131,16 @@ const verificarAccesoSolicitud = (solicitud, usuario) => {
 };
 
 export const servicioListarSolicitudes = async ({ query = {}, usuario }) => {
-    const pagina = Math.max(1, Number.parseInt(query.pagina, 10) || 1);
-    const limite = Math.min(100, Math.max(1, Number.parseInt(query.limite, 10) || 10));
+    const page = query.page === undefined ? 1 : Number(query.page);
+    const limit = query.limit === undefined ? 10 : Number(query.limit);
+
+    if (!Number.isInteger(page) || page < 1) {
+        throw new ErrorNegocio(400, 'PAGINACION_INVALIDA', 'El parámetro page debe ser un entero mayor o igual a 1');
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+        throw new ErrorNegocio(400, 'PAGINACION_INVALIDA', 'El parámetro limit debe estar entre 1 y 50');
+    }
 
     const filtros = {};
 
@@ -181,7 +198,29 @@ export const servicioListarSolicitudes = async ({ query = {}, usuario }) => {
         ];
     }
 
-    return listarSolicitudes({ filtros, pagina, limite });
+    if (query.desde) {
+        const desde = parsearFecha(query.desde);
+        if (!desde) {
+            throw new ErrorNegocio(400, 'FECHA_INVALIDA', 'El parámetro desde no es una fecha válida');
+        }
+        filtros.fechaRegistro = { ...(filtros.fechaRegistro || {}), gte: desde };
+    }
+
+    if (query.hasta) {
+        const hasta = parsearFecha(query.hasta);
+        if (!hasta) {
+            throw new ErrorNegocio(400, 'FECHA_INVALIDA', 'El parámetro hasta no es una fecha válida');
+        }
+        hasta.setHours(23, 59, 59, 999);
+        filtros.fechaRegistro = { ...(filtros.fechaRegistro || {}), lte: hasta };
+    }
+
+    if (filtros.fechaRegistro && filtros.fechaRegistro.gte && filtros.fechaRegistro.lte
+        && filtros.fechaRegistro.gte > filtros.fechaRegistro.lte) {
+        throw new ErrorNegocio(400, 'RANGO_INVALIDO', 'La fecha desde no puede ser mayor que la fecha hasta');
+    }
+
+    return listarSolicitudes({ filtros, page, limit });
 };
 
 export const servicioRegistrarSolicitud = async ({ datos, usuario }) => {

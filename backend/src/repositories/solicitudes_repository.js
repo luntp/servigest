@@ -80,8 +80,8 @@ export const contarCargaActivaTecnico = async (tecnicoId) => {
     });
 };
 
-export const listarSolicitudes = async ({ filtros = {}, pagina = 1, limite = 10 }) => {
-    const skip = (pagina - 1) * limite;
+export const listarSolicitudes = async ({ filtros = {}, page = 1, limit = 10 }) => {
+    const skip = (page - 1) * limit;
 
     const [total, registros] = await Promise.all([
         prisma.solicitud.count({ where: filtros }),
@@ -95,7 +95,7 @@ export const listarSolicitudes = async ({ filtros = {}, pagina = 1, limite = 10 
             },
             orderBy: { fechaRegistro: 'desc' },
             skip,
-            take: limite
+            take: limit
         })
     ]);
 
@@ -103,9 +103,9 @@ export const listarSolicitudes = async ({ filtros = {}, pagina = 1, limite = 10 
         registros,
         meta: {
             total,
-            pagina,
-            limite,
-            totalPaginas: Math.ceil(total / limite) || 1
+            page,
+            limit,
+            totalPaginas: Math.ceil(total / limit) || 1
         }
     };
 };
@@ -173,9 +173,20 @@ export const actualizarEstadoConHistorial = async ({
             dataUpdate.fechaCierre = fechaCierre;
         }
 
-        const actualizada = await tx.solicitud.update({
+        const cambio = await tx.solicitud.updateMany({
+            where: { id: solicitudId, estado: estadoAnterior },
+            data: dataUpdate
+        });
+
+        if (cambio.count === 0) {
+            const error = new Error('La solicitud cambió de estado mientras se procesaba la operación');
+            error.status = 409;
+            error.code = 'ESTADO_DESACTUALIZADO';
+            throw error;
+        }
+
+        const actualizada = await tx.solicitud.findUnique({
             where: { id: solicitudId },
-            data: dataUpdate,
             include: INCLUDE_DETALLE_SOLICITUD
         });
 

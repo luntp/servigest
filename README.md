@@ -78,6 +78,10 @@ Todos usan la clave `1234`.
 | GET | /api/dashboard/indicadores | Métricas del tablero |
 | GET | /api/notificaciones | Notificaciones del usuario |
 
+Parámetros de `GET /api/solicitudes`: `page` (mayor o igual a 1), `limit` (1 a 50, por defecto 10), `estado`, `prioridad`, `clienteId`, `tecnicoId`, `desde`, `hasta`, `busqueda` y `sede`.
+
+Cuerpo de `POST /api/solicitudes`: `{ categoriaId, prioridad, descripcion, sede, equipo, adjunto? }`. Si la crea un administrador o coordinador debe incluir `clienteId`; si la crea un cliente, se toma de su usuario.
+
 Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{ error: { code, message } }`.
 
 ## Estado
