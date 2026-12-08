@@ -1,13 +1,9 @@
 import { obtenerIndicadoresDashboard } from "../repositories/dashboard_repository.js"
 
 export function transformarIndicadoresDashboard(datos) {
-  if (!datos || typeof datos !== "object") return null
-
-  if (datos.resumen || datos.indicadores || datos.solicitudesPorEstado) {
-    return datos
-  }
-
-  return null
+  if (!datos || typeof datos !== "object" || Array.isArray(datos)) return null
+  if (Object.keys(datos).length === 0) return null
+  return datos
 }
 
 export async function cargarIndicadoresDashboard() {
