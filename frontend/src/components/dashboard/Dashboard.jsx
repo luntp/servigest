@@ -1,6 +1,8 @@
 import TarjetaIndicador from "./TarjetaIndicador.jsx"
 import BarraIndicador from "./BarraIndicador.jsx"
 import ListaVencimientos from "./ListaVencimientos.jsx"
+import { useEffect, useState } from "react"
+import { cargarIndicadoresDashboard } from "../../services/dashboard_service.js"
 import { tonoEstado, tonoPrioridad } from "../../utils/formato.js"
 import {
   cargaPorTecnico,
@@ -12,6 +14,23 @@ import {
 import "./dashboard.css"
 
 function Dashboard({ usuario, solicitudes, tecnicos, clientes, onNavegar }) {
+  const [indicadoresApi, setIndicadoresApi] = useState(null)
+  const [errorApi, setErrorApi] = useState(null)
+
+  useEffect(() => {
+    let activo = true
+    cargarIndicadoresDashboard()
+      .then((datos) => {
+        if (activo) setIndicadoresApi(datos)
+      })
+      .catch((error) => {
+        if (activo) setErrorApi(error)
+      })
+    return () => {
+      activo = false
+    }
+  }, [])
+
   const resumen = resumenIndicadores(solicitudes)
   const estados = contarPorEstado(solicitudes)
   const prioridades = contarPorPrioridad(solicitudes)
@@ -31,7 +50,9 @@ function Dashboard({ usuario, solicitudes, tecnicos, clientes, onNavegar }) {
             registradas.
           </p>
         </div>
-        <span className="dash-fecha">Datos en memoria · demostración</span>
+        <span className="dash-fecha">
+          {errorApi ? "No fue posible obtener datos del servidor" : indicadoresApi ? "Datos obtenidos del servidor" : "Cargando datos del servidor"}
+        </span>
       </div>
 
       <div className="dash-kpis">
