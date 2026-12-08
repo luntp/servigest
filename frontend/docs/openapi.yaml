@@ -11,18 +11,26 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
-    RespuestaExitosa:
+    Usuario:
       type: object
-      required: [success, status_code, message, data]
+      required: [id, nombre, correo, rol]
       properties:
-        success:
-          type: boolean
-        status_code:
+        id:
           type: integer
-        message:
+        nombre:
           type: string
-        data:
-          type: object
+        correo:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [administrador, coordinador, tecnico, cliente]
+        clienteId:
+          type: integer
+          nullable: true
+        tecnicoId:
+          type: integer
+          nullable: true
     Error:
       type: object
       required: [error]
@@ -55,36 +63,81 @@ paths:
       responses:
         "200":
           description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status_code, data]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status_code:
+                    type: integer
+                    enum: [200]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [token, usuario]
+                    properties:
+                      token:
+                        type: string
+                      usuario:
+                        $ref: "#/components/schemas/Usuario"
         "400":
           description: Campos incompletos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "401":
-          description: Credenciales inválidas
+          description: Credenciales inválidas o usuario inactivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /auth/perfil:
     get:
       security:
         - bearerAuth: []
+      summary: Consultar el perfil autenticado
       responses:
         "200":
-          description: Perfil autenticado
+          description: Perfil obtenido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status_code, data]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status_code:
+                    type: integer
+                    enum: [200]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Usuario"
         "401":
           description: Token inválido o requerido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /dashboard/indicadores:
     get:
-      security:
-        - bearerAuth: []
-      summary: Métricas del tablero
+      summary: Indicadores del dashboard
+      description: Ruta listada en README; implementación y estructura de respuesta pendientes del backend.
       responses:
-        "200":
-          description: Indicadores obtenidos
-        "401":
-          description: Token inválido o requerido
+        default:
+          description: Contrato pendiente de confirmación por el backend.
   /notificaciones:
     get:
-      security:
-        - bearerAuth: []
-      summary: Notificaciones del usuario
+      summary: Listar notificaciones del usuario
+      description: Ruta listada en README; implementación y estructura de respuesta pendientes del backend.
       responses:
-        "200":
-          description: Notificaciones obtenidas
-        "401":
-          description: Token inválido o requerido
+        default:
+          description: Contrato pendiente de confirmación por el backend.
