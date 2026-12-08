@@ -1,6 +1,15 @@
 import { useEffect, useRef, useState } from "react"
-import { obtenerToken } from "../api/cliente.js"
+import { clienteFetch, obtenerToken } from "../api/cliente.js"
 import { ENDPOINTS } from "../api/endpoints.js"
+
+export function combinarNotificaciones(locales, recibidas) {
+  const porId = new Map()
+  ;[...(Array.isArray(locales) ? locales : []), ...(Array.isArray(recibidas) ? recibidas : [])]
+    .forEach((notificacion) => {
+      if (notificacion?.id !== undefined) porId.set(notificacion.id, notificacion)
+    })
+  return Array.from(porId.values())
+}
 
 export function useNotificaciones() {
   const entorno = typeof import.meta.env === "object" ? import.meta.env : {}
@@ -14,6 +23,15 @@ export function useNotificaciones() {
   const token = obtenerToken()
 
   useEffect(() => {
+    if (!obtenerToken()) return undefined
+
+    clienteFetch(ENDPOINTS.notificaciones.listado)
+      .then((respuesta) => {
+        const datos = respuesta?.data
+        if (Array.isArray(datos)) setNotificaciones(datos)
+      })
+      .catch((error) => setError(error))
+
     if (!urlSse) {
       return undefined
     }

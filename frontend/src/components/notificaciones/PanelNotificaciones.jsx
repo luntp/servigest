@@ -2,7 +2,7 @@ import Boton from "../ui/Boton.jsx"
 import EmptyState from "../ui/EmptyState.jsx"
 import ItemNotificacion from "./ItemNotificacion.jsx"
 import "./notificaciones.css"
-import { useNotificaciones } from "../../hooks/useNotificaciones.js"
+import { combinarNotificaciones, useNotificaciones } from "../../hooks/useNotificaciones.js"
 
 function PanelNotificaciones({
   notificaciones,
@@ -12,7 +12,8 @@ function PanelNotificaciones({
   onMarcarTodas,
 }) {
   const sse = useNotificaciones()
-  const propias = notificaciones
+  const todas = combinarNotificaciones(notificaciones, sse.notificaciones)
+  const propias = todas
     .filter((notificacion) => notificacion.usuarioId === usuario.id)
     .slice()
     .reverse()
