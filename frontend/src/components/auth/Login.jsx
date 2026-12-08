@@ -7,9 +7,9 @@ function Login({ usuarios, onIngresar }) {
   const [clave, setClave] = useState("")
   const [error, setError] = useState("")
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
-    const resultado = onIngresar(correo, clave)
+    const resultado = await onIngresar(correo, clave)
     if (!resultado.ok) setError(resultado.mensaje)
   }
 

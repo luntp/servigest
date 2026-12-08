@@ -1,7 +1,6 @@
 import { useState } from "react"
 import "./App.css"
 import "./components/ui/ui.css"
-import Login from "./components/auth/Login.jsx"
 import Sidebar from "./components/layout/Sidebar.jsx"
 import Header from "./components/layout/Header.jsx"
 import Dashboard from "./components/dashboard/Dashboard.jsx"
@@ -22,8 +21,11 @@ import { notificacionesIniciales } from "./data/notificaciones.js"
 import { hoyISO, etiquetaEstado } from "./utils/formato.js"
 import { calcularFechaLimite, ESTADOS_ACTIVOS, TRANSICIONES } from "./utils/plazos.js"
 import { puedeVer } from "./utils/permisos.js"
+import { useAuth } from "./auth/AuthContextValue.js"
+import RutaProtegida from "./auth/RutaProtegida.jsx"
 
 function App() {
+  const auth = useAuth()
   const usuarios = usuariosIniciales
   const [clientes, setClientes] = useState(clientesIniciales)
   const [especialidades, setEspecialidades] = useState(especialidadesIniciales)
@@ -31,7 +33,7 @@ function App() {
   const [solicitudes, setSolicitudes] = useState(solicitudesIniciales)
   const [historial, setHistorial] = useState(historialInicial)
   const [notificaciones, setNotificaciones] = useState(notificacionesIniciales)
-  const [usuarioActivo, setUsuarioActivo] = useState(null)
+  const usuarioActivo = auth.usuario
   const [vista, setVista] = useState("dashboard")
 
   const nombreEspecialidad = (id) => {
@@ -78,23 +80,17 @@ function App() {
       (usuario) => usuario.rol === "administrador" || usuario.rol === "coordinador"
     )
 
-  const iniciarSesion = (correo, clave) => {
-    const correoNormalizado = correo.trim().toLowerCase()
-    const usuario = usuarios.find(
-      (item) => item.correo.toLowerCase() === correoNormalizado && item.clave === clave
-    )
+  const iniciarSesion = async (correo, clave) => {
+    const resultado = await auth.iniciarSesion(correo, clave)
+    if (!resultado.ok) return resultado
 
-    if (!usuario) {
-      return { ok: false, mensaje: "Correo o contraseña incorrectos." }
-    }
-
-    setUsuarioActivo(usuario)
-    setVista(usuario.rol === "tecnico" || usuario.rol === "cliente" ? "solicitudes" : "dashboard")
-    return { ok: true }
+    const usuario = resultado.usuario
+    setVista(usuario?.rol === "tecnico" || usuario?.rol === "cliente" ? "solicitudes" : "dashboard")
+    return resultado
   }
 
   const cerrarSesion = () => {
-    setUsuarioActivo(null)
+    auth.cerrarSesion()
     setVista("dashboard")
   }
 
@@ -665,29 +661,32 @@ function App() {
     return <EmptyState titulo="Vista no encontrada" mensaje="Selecciona una opción del menú." />
   }
 
-  if (!usuarioActivo) {
-    return <Login usuarios={usuarios} onIngresar={iniciarSesion} />
-  }
-
   return (
-    <div className="app">
-      <Sidebar
-        usuario={usuarioActivo}
-        vista={vista}
-        noLeidas={noLeidas}
-        onNavegar={setVista}
-        onCerrarSesion={cerrarSesion}
-      />
-      <div className="app-main">
-        <Header
+    <RutaProtegida
+      autenticado={auth.autenticado}
+      cargando={auth.cargando}
+      usuariosDemo={usuarios}
+      iniciarSesion={iniciarSesion}
+    >
+      <div className="app">
+        <Sidebar
           usuario={usuarioActivo}
           vista={vista}
           noLeidas={noLeidas}
           onNavegar={setVista}
+          onCerrarSesion={cerrarSesion}
         />
-        <main className="app-contenido">{renderVista()}</main>
+        <div className="app-main">
+          <Header
+            usuario={usuarioActivo}
+            vista={vista}
+            noLeidas={noLeidas}
+            onNavegar={setVista}
+          />
+          <main className="app-contenido">{renderVista()}</main>
+        </div>
       </div>
-    </div>
+    </RutaProtegida>
   )
 }
 
