@@ -1,24 +1,17 @@
 import { useEffect, useMemo, useState } from "react"
-import { clienteFetch, establecerToken } from "../api/cliente.js"
-import { ENDPOINTS } from "../api/endpoints.js"
+import { establecerToken } from "../api/cliente.js"
 import { AuthContext } from "./AuthContextValue.js"
-
-const SESION_CLAVE = "servigest_sesion"
-
-function leerSesionGuardada() {
-  if (typeof window === "undefined") return null
-  try {
-    return JSON.parse(window.localStorage.getItem(SESION_CLAVE))
-  } catch {
-    return null
-  }
-}
+import { iniciarSesionApi, obtenerPerfilApi } from "./authService.js"
+import { borrarSesion, guardarSesion, leerSesion } from "./sesion.js"
 
 export function AuthProvider({ children }) {
-  const [sesionInicial] = useState(() => leerSesionGuardada())
+  const [sesionInicial] = useState(() =>
+    typeof window === "undefined" ? null : leerSesion(window.localStorage)
+  )
   const [usuario, setUsuario] = useState(sesionInicial?.usuario || null)
   const [token, setToken] = useState(sesionInicial?.token || null)
   const [cargando, setCargando] = useState(Boolean(sesionInicial?.token))
+  const [errorSesion, setErrorSesion] = useState("")
 
   useEffect(() => {
     if (!sesionInicial?.token) {
@@ -26,49 +19,46 @@ export function AuthProvider({ children }) {
       return
     }
 
+    let activo = true
     establecerToken(sesionInicial.token)
-    clienteFetch(ENDPOINTS.auth.perfil)
-      .then((respuesta) => {
-        const perfil = respuesta?.data
-        if (!perfil) throw new Error("No fue posible restaurar el perfil.")
+    obtenerPerfilApi()
+      .then((perfil) => {
+        if (!activo) return
         setUsuario(perfil)
         setToken(sesionInicial.token)
-        window.localStorage.setItem(
-          SESION_CLAVE,
-          JSON.stringify({ token: sesionInicial.token, usuario: perfil })
-        )
+        guardarSesion(sesionInicial.token, perfil)
       })
-      .catch(() => {
+      .catch((error) => {
+        if (!activo) return
         establecerToken(null)
         setUsuario(null)
         setToken(null)
-        window.localStorage.removeItem(SESION_CLAVE)
+        borrarSesion()
+        setErrorSesion(error.message || "La sesión guardada ya no es válida.")
       })
-      .finally(() => setCargando(false))
+      .finally(() => {
+        if (activo) setCargando(false)
+      })
+
+    return () => {
+      activo = false
+    }
   }, [sesionInicial])
 
   const iniciarSesion = async (correo, clave) => {
     setCargando(true)
+    setErrorSesion("")
     try {
-      const respuesta = await clienteFetch(ENDPOINTS.auth.login, {
-        method: "POST",
-        body: JSON.stringify({ correo, clave }),
-      })
-      const datos = respuesta?.data
-      if (!datos?.token || !datos?.usuario) {
-        throw new Error("La respuesta de inicio de sesión no contiene la sesión esperada.")
-      }
-
+      const datos = await iniciarSesionApi(correo, clave)
+      guardarSesion(datos.token, datos.usuario)
       establecerToken(datos.token)
       setToken(datos.token)
       setUsuario(datos.usuario)
-      window.localStorage.setItem(
-        SESION_CLAVE,
-        JSON.stringify({ token: datos.token, usuario: datos.usuario })
-      )
       return { ok: true, usuario: datos.usuario }
     } catch (error) {
-      return { ok: false, mensaje: error.message || "No fue posible iniciar sesión." }
+      const mensaje = error.message || "No fue posible iniciar sesión."
+      setErrorSesion(mensaje)
+      return { ok: false, mensaje }
     } finally {
       setCargando(false)
     }
@@ -78,9 +68,8 @@ export function AuthProvider({ children }) {
     establecerToken(null)
     setToken(null)
     setUsuario(null)
-    if (typeof window !== "undefined") {
-      window.localStorage.removeItem(SESION_CLAVE)
-    }
+    setErrorSesion("")
+    borrarSesion()
   }
 
   const valor = useMemo(
@@ -88,11 +77,12 @@ export function AuthProvider({ children }) {
       usuario,
       token,
       cargando,
+      errorSesion,
       autenticado: Boolean(token && usuario),
       iniciarSesion,
       cerrarSesion,
     }),
-    [usuario, token, cargando]
+    [usuario, token, cargando, errorSesion]
   )
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>

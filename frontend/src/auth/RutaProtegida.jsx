@@ -1,18 +1,28 @@
 import Login from "../components/auth/Login.jsx"
+import { decidirAcceso } from "./decisionRuta.js"
 
 export default function RutaProtegida({
   autenticado,
   cargando,
   usuariosDemo,
   iniciarSesion,
+  errorSesion,
   children,
 }) {
-  if (cargando) {
+  const acceso = decidirAcceso(autenticado, cargando)
+
+  if (acceso === "cargando") {
     return <main className="app-contenido">Iniciando sesión...</main>
   }
 
-  if (!autenticado) {
-    return <Login usuarios={usuariosDemo} onIngresar={iniciarSesion} />
+  if (acceso === "login") {
+    return (
+      <Login
+        usuarios={usuariosDemo}
+        onIngresar={iniciarSesion}
+        mensajeInicial={errorSesion}
+      />
+    )
   }
 
   return children
