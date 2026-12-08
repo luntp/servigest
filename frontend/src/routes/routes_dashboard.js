@@ -1,1 +1,1 @@
-export const RUTA_DASHBOARD = "/dashboard"
+export const VISTA_DASHBOARD = "dashboard"

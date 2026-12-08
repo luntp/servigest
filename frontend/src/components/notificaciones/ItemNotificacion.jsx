@@ -12,7 +12,7 @@ function ItemNotificacion({ notificacion, solicitud, onMarcar }) {
           {formatearFecha(notificacion.fecha)}
         </p>
       </div>
-      {!notificacion.leida && (
+      {!notificacion.leida && onMarcar && (
         <Boton
           texto="Marcar leída"
           tipo="fantasma"

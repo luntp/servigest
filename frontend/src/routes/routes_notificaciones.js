@@ -1,1 +1,1 @@
-export const RUTA_NOTIFICACIONES = "/notificaciones"
+export const VISTA_NOTIFICACIONES = "notificaciones"

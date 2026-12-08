@@ -49,7 +49,20 @@ function Dashboard({ usuario }) {
         />
       )}
       {!cargando && !errorApi && indicadoresApi && (
-        <pre className="ui-panel">{JSON.stringify(indicadoresApi, null, 2)}</pre>
+        <div className="dash-kpis">
+          {Object.entries(indicadoresApi).map(([nombre, valor]) => (
+            <article className="ui-panel" key={nombre}>
+              <h3 className="ui-panel-titulo">{nombre}</h3>
+              <p>
+                {valor === null || valor === undefined
+                  ? "—"
+                  : typeof valor === "object"
+                    ? JSON.stringify(valor)
+                    : String(valor)}
+              </p>
+            </article>
+          ))}
+        </div>
       )}
     </section>
   )

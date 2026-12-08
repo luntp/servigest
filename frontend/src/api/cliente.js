@@ -31,15 +31,32 @@ export async function clienteFetch(ruta, opciones = {}) {
   }
 
   const contenidoTipo = respuesta.headers.get("content-type") || ""
-  const cuerpo = contenidoTipo.includes("application/json")
-    ? await respuesta.json().catch(() => null)
-    : await respuesta.text().catch(() => null)
+  let cuerpo = null
+  let errorJson = null
+  if (respuesta.status !== 204) {
+    if (contenidoTipo.includes("application/json")) {
+      try {
+        cuerpo = await respuesta.json()
+      } catch (error) {
+        errorJson = error
+      }
+    } else {
+      cuerpo = await respuesta.text()
+      if (cuerpo === "") cuerpo = null
+    }
+  }
 
   if (!respuesta.ok) {
     const codigo = cuerpo?.error?.code || `HTTP_${respuesta.status}`
     const mensaje = cuerpo?.error?.message || cuerpo?.message || `Error HTTP ${respuesta.status}`
     const error = new Error(mensaje)
     error.codigo = codigo
+    error.status = respuesta.status
+    throw error
+  }
+
+  if (errorJson) {
+    const error = new Error("La respuesta exitosa del servidor no contiene JSON válido.")
     error.status = respuesta.status
     throw error
   }

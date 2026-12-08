@@ -1,63 +1,72 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { clienteFetch, obtenerToken } from "../api/cliente.js"
 import { ENDPOINTS } from "../api/endpoints.js"
 
 export function combinarNotificaciones(locales, recibidas) {
   const porId = new Map()
-  ;[...(Array.isArray(locales) ? locales : []), ...(Array.isArray(recibidas) ? recibidas : [])]
-    .forEach((notificacion) => {
-      if (notificacion?.id !== undefined) porId.set(notificacion.id, notificacion)
-    })
-  return Array.from(porId.values())
+  const sinId = []
+  const entradas = [
+    ...(Array.isArray(locales) ? locales : []),
+    ...(Array.isArray(recibidas) ? recibidas : []),
+  ]
+  entradas.forEach((notificacion) => {
+    if (notificacion?.id === undefined) {
+      sinId.push(notificacion)
+    } else {
+      porId.set(notificacion.id, notificacion)
+    }
+  })
+  return [...porId.values(), ...sinId]
 }
 
 export function useNotificaciones() {
-  const entorno = typeof import.meta.env === "object" ? import.meta.env : {}
-  const urlSse = entorno.VITE_NOTIFICACIONES_SSE_URL
-  const [notificaciones, setNotificaciones] = useState([])
-  const [estadoConexion, setEstadoConexion] = useState(urlSse ? "desconectado" : "pendiente-contrato")
-  const [error, setError] = useState(
-    urlSse ? null : new Error("El endpoint SSE de notificaciones no está definido por el contrato aprobado.")
-  )
-  const conexionRef = useRef(null)
   const token = obtenerToken()
+  const [resultado, setResultado] = useState({
+    token: null,
+    notificaciones: [],
+    error: null,
+  })
+  const notificaciones = resultado.token === token ? resultado.notificaciones : []
+  const errorApi = resultado.token === token ? resultado.error : null
+  const cargando = Boolean(token && resultado.token !== token)
+  const estadoConexion = "pendiente de endpoint y autenticación SSE"
+  const errorSse = new Error(
+    "SSE está deshabilitado hasta que el backend defina el endpoint, formato del evento y autenticación compatible."
+  )
 
   useEffect(() => {
-    if (!obtenerToken()) return undefined
+    let activo = true
+    if (!token) return undefined
 
     clienteFetch(ENDPOINTS.notificaciones.listado)
       .then((respuesta) => {
         const datos = respuesta?.data
-        if (Array.isArray(datos)) setNotificaciones(datos)
+        if (!activo) return
+        if (Array.isArray(datos)) {
+          setResultado((actual) => ({
+            token,
+            notificaciones: combinarNotificaciones(
+              actual.token === token ? actual.notificaciones : [],
+              datos
+            ),
+            error: null,
+          }))
+        } else {
+          setResultado({
+            token,
+            notificaciones: [],
+            error: new Error("La respuesta de notificaciones no contiene una lista reconocida."),
+          })
+        }
       })
-      .catch((error) => setError(error))
-
-    if (!urlSse) {
-      return undefined
-    }
-    if (!obtenerToken()) {
-      return undefined
-    }
-
-    const evento = new EventSource(urlSse)
-    conexionRef.current = evento
-
-    evento.onopen = () => setEstadoConexion("conectado")
-    evento.onerror = () => setEstadoConexion("error")
-    evento.onmessage = (mensaje) => {
-      try {
-        const datos = JSON.parse(mensaje.data)
-        setNotificaciones((actuales) => [datos, ...actuales])
-      } catch (eventError) {
-        setError(eventError)
-      }
-    }
+      .catch((error) => {
+        if (activo) setResultado({ token, notificaciones: [], error })
+      })
 
     return () => {
-      evento.close()
-      conexionRef.current = null
+      activo = false
     }
-  }, [token, urlSse])
+  }, [token])
 
-  return { notificaciones, estadoConexion, error, ENDPOINTS }
+  return { notificaciones, errorApi, cargando, estadoConexion, errorSse }
 }
