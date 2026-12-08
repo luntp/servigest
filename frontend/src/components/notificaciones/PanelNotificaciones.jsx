@@ -2,6 +2,7 @@ import Boton from "../ui/Boton.jsx"
 import EmptyState from "../ui/EmptyState.jsx"
 import ItemNotificacion from "./ItemNotificacion.jsx"
 import "./notificaciones.css"
+import { useNotificaciones } from "../../hooks/useNotificaciones.js"
 
 function PanelNotificaciones({
   notificaciones,
@@ -10,6 +11,7 @@ function PanelNotificaciones({
   onMarcarLeida,
   onMarcarTodas,
 }) {
+  const sse = useNotificaciones()
   const propias = notificaciones
     .filter((notificacion) => notificacion.usuarioId === usuario.id)
     .slice()
@@ -24,6 +26,10 @@ function PanelNotificaciones({
           <h2 className="ui-seccion-titulo">Notificaciones</h2>
           <p className="ui-seccion-sub">
             {propias.length} notificaciones · {noLeidas} sin leer
+          </p>
+          <p className="ui-seccion-sub">
+            Conexión SSE: {sse.estadoConexion}
+            {sse.error ? ` · ${sse.error.message}` : ""}
           </p>
         </div>
         {noLeidas > 0 && (

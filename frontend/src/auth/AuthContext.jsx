@@ -51,4 +51,3 @@ export function AuthProvider({ children }) {
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>
 }
-

@@ -8,7 +8,8 @@
     "start": "vite --open",
     "build": "vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node --test pruebas/dashboard.test.js"
   },
   "dependencies": {
     "react": "^19.3.1",
