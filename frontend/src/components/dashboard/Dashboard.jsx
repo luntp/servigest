@@ -76,7 +76,7 @@ function Dashboard({ usuario }) {
             solicitudes registradas.
           </p>
         </div>
-        <span className="dash-fecha">Datos en vivo desde MySQL</span>
+        <span className="dash-fecha">Indicadores del sistema</span>
       </div>
 
       <div className="dash-kpis">

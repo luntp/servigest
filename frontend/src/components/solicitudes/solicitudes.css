@@ -2,7 +2,7 @@
   font-family: Consolas, "Courier New", monospace;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #1e3a8a;
+  color: #084298;
 }
 
 .sol-fecha-vencida {
@@ -64,7 +64,7 @@
   grid-template-columns: 132px 1fr;
   gap: 0.8rem;
   padding-bottom: 0.75rem;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #dee2e6;
 }
 
 .sol-historial-item:last-child {

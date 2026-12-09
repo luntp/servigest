@@ -26,7 +26,7 @@ function PanelNotificaciones({
           <p className="ui-seccion-sub">
             {propias.length} notificaciones · {noLeidas} sin leer
           </p>
-          <p className="ui-seccion-sub">Conexión SSE: {estadoConexion}</p>
+          <p className="ui-seccion-sub">Notificaciones en vivo: {estadoConexion}</p>
         </div>
       </div>
 

@@ -14,8 +14,8 @@ export const getIndicadores = async (req, res) => {
             'COUNT(*) AS total, ' +
             'SUM(estado IN (?)) AS abiertas, ' +
             "SUM(estado IN ('resuelta', 'cerrada')) AS finalizadas, " +
-            'SUM(fechaLimite < NOW() AND estado IN (?)) AS vencidas, ' +
-            'SUM(fechaLimite BETWEEN NOW() AND DATE_ADD(NOW(), INTERVAL 24 HOUR) AND estado IN (?)) AS proximas ' +
+            'SUM(fechaLimite < UTC_TIMESTAMP() AND estado IN (?)) AS vencidas, ' +
+            'SUM(fechaLimite BETWEEN UTC_TIMESTAMP() AND DATE_ADD(UTC_TIMESTAMP(), INTERVAL 24 HOUR) AND estado IN (?)) AS proximas ' +
             'FROM solicitudes',
             [ESTADOS_ABIERTOS, ESTADOS_ABIERTOS, ESTADOS_ABIERTOS]
         );

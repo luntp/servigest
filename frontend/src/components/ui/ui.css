@@ -5,10 +5,10 @@
   justify-content: center;
   gap: 0.35rem;
   border: 1px solid transparent;
-  border-radius: 8px;
-  padding: 0.55rem 0.95rem;
+  border-radius: 4px;
+  padding: 0.5rem 0.9rem;
   font-size: 0.88rem;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.2;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -35,7 +35,7 @@
 }
 
 .ui-boton-secundario:hover:not(:disabled) {
-  background: var(--color-fondo);
+  background: #e9ecef;
 }
 
 .ui-boton-peligro {
@@ -44,7 +44,7 @@
 }
 
 .ui-boton-peligro:hover:not(:disabled) {
-  background: #b91c1c;
+  background: #bb2d3b;
 }
 
 .ui-boton-fantasma {
@@ -53,11 +53,11 @@
 }
 
 .ui-boton-fantasma:hover:not(:disabled) {
-  background: #eff6ff;
+  background: #e9ecef;
 }
 
 .ui-boton-pequeno {
-  padding: 0.32rem 0.6rem;
+  padding: 0.3rem 0.55rem;
   font-size: 0.78rem;
 }
 
@@ -65,37 +65,36 @@
 .ui-badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
-  padding: 0.2rem 0.55rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  border-radius: 3px;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.75rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .ui-badge-neutral {
-  background: #f1f5f9;
-  color: #475569;
+  background: #e9ecef;
+  color: #495057;
 }
 
 .ui-badge-info {
-  background: #e0f2fe;
-  color: #0369a1;
+  background: #cfe2ff;
+  color: #084298;
 }
 
 .ui-badge-success {
-  background: #dcfce7;
-  color: #15803d;
+  background: #d1e7dd;
+  color: #0f5132;
 }
 
 .ui-badge-warning {
-  background: #fef3c7;
-  color: #b45309;
+  background: #fff3cd;
+  color: #664d03;
 }
 
 .ui-badge-error {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: #f8d7da;
+  color: #842029;
 }
 
 /* ===== Paneles y secciones ===== */
@@ -103,12 +102,11 @@
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-  padding: 1.1rem 1.2rem;
-  box-shadow: var(--sombra);
+  padding: 1rem 1.1rem;
 }
 
 .ui-panel-titulo {
-  margin: 0 0 0.85rem;
+  margin: 0 0 0.8rem;
   font-size: 1rem;
   color: var(--color-texto);
 }
@@ -119,12 +117,12 @@
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
-  margin-bottom: 1.1rem;
+  margin-bottom: 1rem;
 }
 
 .ui-seccion-titulo {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   color: var(--color-texto);
 }
 
@@ -139,7 +137,6 @@
   background: var(--color-superficie);
   border: 1px solid var(--color-borde);
   border-radius: var(--radio);
-  box-shadow: var(--sombra);
   overflow-x: auto;
 }
 
@@ -151,21 +148,19 @@
 }
 
 .ui-tabla th {
-  background: #f8fafc;
-  color: #475569;
-  font-size: 0.74rem;
+  background: #e9ecef;
+  color: #212529;
+  font-size: 0.8rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
   text-align: left;
-  padding: 0.7rem 0.85rem;
+  padding: 0.6rem 0.75rem;
   border-bottom: 1px solid var(--color-borde);
   white-space: nowrap;
 }
 
 .ui-tabla td {
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid #f1f5f9;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid #dee2e6;
   vertical-align: middle;
 }
 
@@ -174,7 +169,7 @@
 }
 
 .ui-tabla tbody tr:hover {
-  background: #f8fafc;
+  background: #f8f9fa;
 }
 
 .ui-tabla-acciones {
@@ -192,13 +187,13 @@
 /* ===== Formularios ===== */
 .ui-form {
   display: grid;
-  gap: 0.9rem;
+  gap: 0.85rem;
 }
 
 .ui-form-fila {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem;
+  gap: 0.85rem;
 }
 
 .ui-campo {
@@ -208,31 +203,31 @@
 }
 
 .ui-label {
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--color-texto);
 }
 
 .ui-input {
   width: 100%;
   border: 1px solid var(--color-borde);
-  border-radius: 8px;
+  border-radius: 3px;
   background: #ffffff;
   color: var(--color-texto);
-  padding: 0.55rem 0.65rem;
-  font-size: 0.88rem;
+  padding: 0.45rem 0.55rem;
+  font-size: 0.9rem;
   line-height: 1.3;
 }
 
 .ui-input:focus {
-  outline: 2px solid rgba(37, 99, 235, 0.35);
-  outline-offset: 1px;
+  outline: none;
   border-color: var(--color-primario);
+  box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
 }
 
 .ui-input:disabled {
-  background: #f1f5f9;
-  color: #64748b;
+  background: #e9ecef;
+  color: #6c757d;
   cursor: not-allowed;
 }
 
@@ -243,38 +238,38 @@
 .ui-error {
   margin: 0;
   color: var(--color-error);
-  font-size: 0.76rem;
+  font-size: 0.78rem;
 }
 
 .ui-ayuda {
   margin: 0;
   color: var(--color-texto-suave);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .ui-alerta {
   margin: 0;
-  padding: 0.6rem 0.75rem;
-  border-radius: 8px;
-  font-size: 0.82rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 3px;
+  font-size: 0.84rem;
 }
 
 .ui-alerta-error {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: #f8d7da;
+  color: #842029;
+  border: 1px solid #f5c2c7;
 }
 
 .ui-alerta-exito {
-  background: #f0fdf4;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: #d1e7dd;
+  color: #0f5132;
+  border: 1px solid #badbcc;
 }
 
 .ui-alerta-info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: #cfe2ff;
+  color: #084298;
+  border: 1px solid #b6d4fe;
 }
 
 .ui-acciones {
@@ -290,7 +285,7 @@
   align-items: center;
   gap: 0.5rem;
   font-size: 0.85rem;
-  color: #334155;
+  color: var(--color-texto);
 }
 
 /* ===== Modal ===== */
@@ -302,7 +297,7 @@
   align-items: flex-start;
   justify-content: center;
   padding: 1.5rem 1rem;
-  background: rgba(15, 23, 42, 0.55);
+  background: rgba(0, 0, 0, 0.5);
   overflow-y: auto;
 }
 
@@ -311,8 +306,8 @@
   max-width: 560px;
   margin: auto;
   background: var(--color-superficie);
-  border-radius: 12px;
-  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.4);
+  border: 1px solid var(--color-borde);
+  border-radius: 4px;
   overflow: hidden;
 }
 
@@ -325,41 +320,41 @@
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.9rem 1.2rem;
+  padding: 0.8rem 1.1rem;
   border-bottom: 1px solid var(--color-borde);
 }
 
 .ui-modal-titulo {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 1rem;
 }
 
 .ui-modal-cerrar {
   border: none;
   background: transparent;
   color: var(--color-texto-suave);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
   padding: 0.1rem 0.3rem;
-  border-radius: 6px;
+  border-radius: 3px;
 }
 
 .ui-modal-cerrar:hover {
-  background: var(--color-fondo);
+  background: #e9ecef;
   color: var(--color-texto);
 }
 
 .ui-modal-cuerpo {
-  padding: 1.2rem;
+  padding: 1.1rem;
 }
 
 /* ===== Vacío ===== */
 .ui-vacio {
-  padding: 2.4rem 1rem;
-  border: 1px dashed #cbd5e1;
+  padding: 2rem 1rem;
+  border: 1px dashed #cccccc;
   border-radius: var(--radio);
-  background: #f8fafc;
+  background: #ffffff;
   color: var(--color-texto-suave);
   text-align: center;
 }
@@ -379,16 +374,14 @@
 .ui-detalle-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.65rem 1.2rem;
+  gap: 0.6rem 1.1rem;
 }
 
 .ui-dato-label {
   display: block;
   color: var(--color-texto-suave);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .ui-dato-valor {
@@ -402,7 +395,7 @@
 .ui-divisor {
   border: none;
   border-top: 1px solid var(--color-borde);
-  margin: 1.1rem 0;
+  margin: 1rem 0;
 }
 
 .ui-filtros {
@@ -429,6 +422,6 @@
   }
 
   .ui-seccion-titulo {
-    font-size: 1.2rem;
+    font-size: 1.15rem;
   }
 }
