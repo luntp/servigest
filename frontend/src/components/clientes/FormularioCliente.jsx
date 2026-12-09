@@ -27,7 +27,7 @@ function FormularioCliente({ clienteSeleccionado, onGuardar, onCerrar }) {
     setErrorGeneral("")
   }
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
     const nuevosErrores = {}
 
@@ -52,7 +52,7 @@ function FormularioCliente({ clienteSeleccionado, onGuardar, onCerrar }) {
       return
     }
 
-    const resultado = onGuardar({
+    const resultado = await onGuardar({
       ...formulario,
       id: clienteSeleccionado ? clienteSeleccionado.id : "",
     })

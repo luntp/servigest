@@ -63,8 +63,8 @@ function ListaTecnicos({
     setModalAbierto(true)
   }
 
-  const guardar = (datos) => {
-    const resultado = tecnicoSeleccionado ? onEditar(datos) : onCrear(datos)
+  const guardar = async (datos) => {
+    const resultado = await (tecnicoSeleccionado ? onEditar(datos) : onCrear(datos))
     if (resultado.ok) {
       setMensaje(
         tecnicoSeleccionado
@@ -75,8 +75,8 @@ function ListaTecnicos({
     return resultado
   }
 
-  const confirmarEliminar = () => {
-    const resultado = onEliminar(tecnicoEliminar.id)
+  const confirmarEliminar = async () => {
+    const resultado = await onEliminar(tecnicoEliminar.id)
     if (!resultado.ok) {
       setErrorEliminar(resultado.mensaje)
       return

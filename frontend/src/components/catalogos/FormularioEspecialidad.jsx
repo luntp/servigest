@@ -17,7 +17,7 @@ function FormularioEspecialidad({ especialidadSeleccionada, onGuardar, onCerrar 
     setErrorGeneral("")
   }
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
     const nuevosErrores = {}
 
@@ -33,7 +33,7 @@ function FormularioEspecialidad({ especialidadSeleccionada, onGuardar, onCerrar 
       return
     }
 
-    const resultado = onGuardar({
+    const resultado = await onGuardar({
       ...formulario,
       id: especialidadSeleccionada ? especialidadSeleccionada.id : "",
     })

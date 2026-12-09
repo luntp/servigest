@@ -24,7 +24,7 @@ function FormularioSolicitud({ clientes, especialidades, usuario, onGuardar, onC
     setErrorGeneral("")
   }
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
     const nuevosErrores = {}
 
@@ -45,7 +45,7 @@ function FormularioSolicitud({ clientes, especialidades, usuario, onGuardar, onC
       return
     }
 
-    const resultado = onGuardar(formulario)
+    const resultado = await onGuardar(formulario)
     if (!resultado.ok) {
       setErrorGeneral(resultado.mensaje)
       return

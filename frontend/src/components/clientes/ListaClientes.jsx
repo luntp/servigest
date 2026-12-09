@@ -34,16 +34,16 @@ function ListaClientes({ clientes, solicitudes, onCrear, onEditar, onEliminar })
     setModalAbierto(true)
   }
 
-  const guardar = (datos) => {
-    const resultado = clienteSeleccionado ? onEditar(datos) : onCrear(datos)
+  const guardar = async (datos) => {
+    const resultado = await (clienteSeleccionado ? onEditar(datos) : onCrear(datos))
     if (resultado.ok) {
       setMensaje(clienteSeleccionado ? "Cliente actualizado correctamente." : "Cliente creado correctamente.")
     }
     return resultado
   }
 
-  const confirmarEliminar = () => {
-    const resultado = onEliminar(clienteEliminar.id)
+  const confirmarEliminar = async () => {
+    const resultado = await onEliminar(clienteEliminar.id)
     if (!resultado.ok) {
       setErrorEliminar(resultado.mensaje)
       return

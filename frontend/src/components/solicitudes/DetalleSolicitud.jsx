@@ -75,7 +75,7 @@ function DetalleSolicitud({
     "pendiente_informacion",
   ].includes(solicitud.estado)
 
-  const manejarAsignar = (evento) => {
+  const manejarAsignar = async (evento) => {
     evento.preventDefault()
     setMensaje("")
     setError("")
@@ -85,7 +85,7 @@ function DetalleSolicitud({
       return
     }
 
-    const resultado = onAsignar(solicitud.id, Number(tecnicoId), comentarioAsignacion)
+    const resultado = await onAsignar(solicitud.id, Number(tecnicoId), comentarioAsignacion)
     if (!resultado.ok) {
       setError(resultado.mensaje)
       return
@@ -95,7 +95,7 @@ function DetalleSolicitud({
     setComentarioAsignacion("")
   }
 
-  const manejarEstado = (evento) => {
+  const manejarEstado = async (evento) => {
     evento.preventDefault()
     setMensaje("")
     setError("")
@@ -105,7 +105,7 @@ function DetalleSolicitud({
       return
     }
 
-    const resultado = onCambiarEstado(
+    const resultado = await onCambiarEstado(
       solicitud.id,
       nuevoEstado,
       comentarioEstado,

@@ -30,7 +30,7 @@ function FormularioTecnico({ tecnicoSeleccionado, especialidades, onGuardar, onC
     setErrorGeneral("")
   }
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
     const nuevosErrores = {}
 
@@ -56,7 +56,7 @@ function FormularioTecnico({ tecnicoSeleccionado, especialidades, onGuardar, onC
       return
     }
 
-    const resultado = onGuardar({
+    const resultado = await onGuardar({
       ...formulario,
       id: tecnicoSeleccionado ? tecnicoSeleccionado.id : "",
     })

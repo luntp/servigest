@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { clienteFetch, obtenerToken } from "../api/cliente.js"
+import { useCallback, useEffect, useState } from "react"
+import { API_URL, clienteFetch, obtenerToken } from "../api/cliente.js"
 import { ENDPOINTS } from "../api/endpoints.js"
 
 export function combinarNotificaciones(locales, recibidas) {
@@ -21,52 +21,77 @@ export function combinarNotificaciones(locales, recibidas) {
 
 export function useNotificaciones() {
   const token = obtenerToken()
-  const [resultado, setResultado] = useState({
-    token: null,
-    notificaciones: [],
-    error: null,
-  })
-  const notificaciones = resultado.token === token ? resultado.notificaciones : []
-  const errorApi = resultado.token === token ? resultado.error : null
-  const cargando = Boolean(token && resultado.token !== token)
-  const estadoConexion = "pendiente de endpoint y autenticación SSE"
-  const errorSse = new Error(
-    "SSE está deshabilitado hasta que el backend defina el endpoint, formato del evento y autenticación compatible."
-  )
+  const [notificaciones, setNotificaciones] = useState([])
+  const [errorApi, setErrorApi] = useState(null)
+  const [cargando, setCargando] = useState(Boolean(token))
+  const [estadoConexion, setEstadoConexion] = useState(token ? "conectando" : "sin sesión")
 
   useEffect(() => {
+    if (!token) {
+      setNotificaciones([])
+      setCargando(false)
+      setEstadoConexion("sin sesión")
+      return undefined
+    }
+
     let activo = true
-    if (!token) return undefined
+    setCargando(true)
 
     clienteFetch(ENDPOINTS.notificaciones.listado)
       .then((respuesta) => {
-        const datos = respuesta?.data
         if (!activo) return
+        const datos = respuesta?.data
         if (Array.isArray(datos)) {
-          setResultado((actual) => ({
-            token,
-            notificaciones: combinarNotificaciones(
-              actual.token === token ? actual.notificaciones : [],
-              datos
-            ),
-            error: null,
-          }))
+          setNotificaciones(datos)
+          setErrorApi(null)
         } else {
-          setResultado({
-            token,
-            notificaciones: [],
-            error: new Error("La respuesta de notificaciones no contiene una lista reconocida."),
-          })
+          setErrorApi(new Error("La respuesta de notificaciones no contiene una lista."))
         }
       })
       .catch((error) => {
-        if (activo) setResultado({ token, notificaciones: [], error })
+        if (activo) setErrorApi(error)
       })
+      .finally(() => {
+        if (activo) setCargando(false)
+      })
+
+    const stream = new EventSource(`${API_URL}/notificaciones/stream?token=${encodeURIComponent(token)}`)
+
+    stream.addEventListener("conectado", () => {
+      setEstadoConexion("conectado")
+    })
+
+    stream.addEventListener("notificacion", (evento) => {
+      try {
+        const nueva = JSON.parse(evento.data)
+        setNotificaciones((actuales) => combinarNotificaciones(actuales, [nueva]))
+      } catch (error) {
+        setErrorApi(new Error("No se pudo leer una notificación del stream."))
+      }
+    })
+
+    stream.onerror = () => {
+      setEstadoConexion("reconectando")
+    }
 
     return () => {
       activo = false
+      stream.close()
     }
   }, [token])
 
-  return { notificaciones, errorApi, cargando, estadoConexion, errorSse }
+  const marcarLeida = useCallback(async (id) => {
+    try {
+      await clienteFetch(`/notificaciones/${id}/leida`, { method: "PATCH" })
+      setNotificaciones((actuales) =>
+        actuales.map((notificacion) =>
+          notificacion.id === id ? { ...notificacion, leida: true } : notificacion
+        )
+      )
+    } catch (error) {
+      setErrorApi(error)
+    }
+  }, [])
+
+  return { notificaciones, errorApi, cargando, estadoConexion, marcarLeida }
 }

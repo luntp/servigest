@@ -11,21 +11,28 @@ npm run dev
 
 Abrir `http://localhost:5173`.
 
+## Variables de entorno
+
+Copiar `.env.example` a `.env` si la API no corre en `http://localhost:3000/api`.
+
 ## Estructura
 
 ```
 src/
+  api/          cliente HTTP con token y manejo de errores
+  auth/         contexto de sesión, restauración y vista protegida
   components/   vistas y componentes por módulo
-  data/         datos de prueba (se reemplazan por la API)
-  utils/        permisos, plazos y formato
+  hooks/        notificaciones en vivo por SSE
+  services/     acceso al dashboard
+  utils/        formato y reglas de presentación
 ```
 
 ## Estado
 
-El frontend consume autenticación y está preparado para consultar dashboard y notificaciones. Los datos de negocio de otras vistas todavía usan la maqueta local.
+El frontend consume la API real para autenticación, solicitudes, catálogos, dashboard y notificaciones en vivo.
 
-## Integraciones pendientes
+`src/data/usuarios.js` solo contiene los usuarios de demostración que se muestran en la pantalla de login.
 
-- `GET /api/dashboard/indicadores` y `GET /api/notificaciones` aparecen en el README del repositorio, pero sus routers backend aún no están implementados. La estructura de sus respuestas debe acordarse con Damian antes de presentar datos específicos.
-- No existe un endpoint SSE confirmado. También falta acordar cómo autenticará la conexión: `EventSource` nativo no permite enviar el JWT Bearer en un encabezado personalizado. El frontend no abre una conexión SSE sin ese contrato.
-- El JWT de autenticación se conserva en `localStorage` para restaurar la sesión del prototipo y se valida al iniciar mediante `GET /api/auth/perfil`.
+## Usuarios de prueba
+
+Todos con clave `1234`: `admin@servigest.ec`, `coordinador@servigest.ec`, `tecnico@servigest.ec`, `cliente@servigest.ec`.

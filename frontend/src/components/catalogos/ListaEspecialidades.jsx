@@ -33,8 +33,8 @@ function ListaEspecialidades({
     setModalAbierto(true)
   }
 
-  const guardar = (datos) => {
-    const resultado = especialidadSeleccionada ? onEditar(datos) : onCrear(datos)
+  const guardar = async (datos) => {
+    const resultado = await (especialidadSeleccionada ? onEditar(datos) : onCrear(datos))
     if (resultado.ok) {
       setMensaje(
         especialidadSeleccionada
@@ -45,8 +45,8 @@ function ListaEspecialidades({
     return resultado
   }
 
-  const confirmarEliminar = () => {
-    const resultado = onEliminar(especialidadEliminar.id)
+  const confirmarEliminar = async () => {
+    const resultado = await onEliminar(especialidadEliminar.id)
     if (!resultado.ok) {
       setErrorEliminar(resultado.mensaje)
       return

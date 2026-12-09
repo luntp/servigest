@@ -9,12 +9,12 @@ function PanelNotificaciones({
   errorApi,
   cargandoApi,
   estadoConexion,
-  errorSse,
+  onMarcarLeida,
 }) {
   const propias = notificaciones
     .filter((notificacion) => notificacion.usuarioId === usuario.id)
     .slice()
-    .reverse()
+    .sort((a, b) => new Date(b.fecha) - new Date(a.fecha))
 
   const noLeidas = propias.filter((notificacion) => !notificacion.leida).length
 
@@ -38,14 +38,14 @@ function PanelNotificaciones({
       {cargandoApi && (
         <p className="ui-ayuda">Cargando notificaciones del servidor...</p>
       )}
-      {errorSse && <p className="ui-ayuda">{errorSse.message}</p>}
+
       {propias.length === 0 ? (
         <EmptyState
           titulo="No tienes notificaciones"
-          mensaje="Aquí aparecerán los avisos de tus solicitudes y asignaciones."
+          mensaje="Cuando se registre o cambie una solicitud, aparecerá aquí."
         />
       ) : (
-        <ul className="noti-lista">
+        <ul className="notif-lista">
           {propias.map((notificacion) => (
             <ItemNotificacion
               key={notificacion.id}
@@ -53,6 +53,7 @@ function PanelNotificaciones({
               solicitud={solicitudes.find(
                 (solicitud) => solicitud.id === notificacion.solicitudId
               )}
+              onMarcar={() => onMarcarLeida(notificacion.id)}
             />
           ))}
         </ul>

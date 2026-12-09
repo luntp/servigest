@@ -77,6 +77,8 @@ Todos usan la clave `1234`.
 | GET | /api/solicitudes/:id/historial | Historial de cambios |
 | GET | /api/dashboard/indicadores | Métricas del tablero |
 | GET | /api/notificaciones | Notificaciones del usuario |
+| PATCH | /api/notificaciones/:id/leida | Marcar notificación como leída |
+| GET | /api/notificaciones/stream | Notificaciones en vivo por SSE (token en `?token=`) |
 
 Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos, y todas las escrituras, requieren rol administrador o coordinador. Las actualizaciones de catálogos usan `PUT`.
 
@@ -88,4 +90,4 @@ Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{
 
 ## Estado
 
-Backend: esquema, migración y datos iniciales listos. Autenticación, solicitudes, dashboard e integración del frontend en desarrollo.
+Aplicación integrada: autenticación con JWT, catálogos, solicitudes con asignación e historial, dashboard calculado con `mysql2` y notificaciones en vivo por SSE. El frontend consume la API real.

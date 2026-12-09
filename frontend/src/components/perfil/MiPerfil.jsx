@@ -97,8 +97,7 @@ function MiPerfil({ usuario, cliente, tecnico, especialidades, onCerrarSesion })
         <hr className="ui-divisor" />
 
         <p className="ui-ayuda">
-          La edición de datos personales se conectará al backend en la siguiente fase del
-          proyecto. Por ahora el perfil es de solo lectura.
+          El perfil es de solo lectura. Los datos de la cuenta se gestionan desde el backend.
         </p>
 
         <div className="ui-acciones">

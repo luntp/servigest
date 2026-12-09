@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import "./App.css"
 import "./components/ui/ui.css"
 import Sidebar from "./components/layout/Sidebar.jsx"
@@ -12,65 +12,160 @@ import PanelNotificaciones from "./components/notificaciones/PanelNotificaciones
 import MiPerfil from "./components/perfil/MiPerfil.jsx"
 import EmptyState from "./components/ui/EmptyState.jsx"
 import { usuariosIniciales } from "./data/usuarios.js"
-import { clientesIniciales } from "./data/clientes.js"
-import { especialidadesIniciales } from "./data/especialidades.js"
-import { tecnicosIniciales } from "./data/tecnicos.js"
-import { solicitudesIniciales } from "./data/solicitudes.js"
-import { historialInicial } from "./data/historial.js"
-import { hoyISO } from "./utils/formato.js"
-import { calcularFechaLimite, ESTADOS_ACTIVOS, TRANSICIONES } from "./utils/plazos.js"
 import { puedeVer } from "./utils/permisos.js"
 import { useAuth } from "./auth/AuthContextValue.js"
 import RutaProtegida from "./auth/RutaProtegida.jsx"
 import { VISTA_DASHBOARD } from "./routes/routes_dashboard.js"
 import { VISTA_NOTIFICACIONES } from "./routes/routes_notificaciones.js"
 import { useNotificaciones } from "./hooks/useNotificaciones.js"
+import { clienteFetch } from "./api/cliente.js"
+
+const adaptarSolicitud = (solicitud) => ({
+  id: solicitud.id,
+  codigo: solicitud.codigo,
+  clienteId: solicitud.clienteId,
+  categoria: solicitud.categoria ? solicitud.categoria.nombre : "",
+  especialidadId: solicitud.especialidadId,
+  prioridad: solicitud.prioridad,
+  descripcion: solicitud.descripcion,
+  sede: solicitud.sede,
+  equipo: solicitud.equipo,
+  estado: solicitud.estado,
+  tecnicoId: solicitud.tecnicoId,
+  fechaRegistro: solicitud.fechaRegistro,
+  fechaLimite: solicitud.fechaLimite,
+  fechaCierre: solicitud.fechaCierre,
+  resolucion: solicitud.resolucion || "",
+  adjunto: solicitud.adjunto || "",
+})
+
+const unicos = (lista) => {
+  const mapa = new Map()
+  lista.filter(Boolean).forEach((item) => {
+    if (item.id !== undefined && !mapa.has(item.id)) mapa.set(item.id, item)
+  })
+  return [...mapa.values()]
+}
+
+const respuestaError = (error) => ({
+  ok: false,
+  mensaje: error.message || "No se pudo completar la operación",
+})
 
 function App() {
   const auth = useAuth()
   const notificacionesApi = useNotificaciones()
-  const usuarios = usuariosIniciales
-  const [clientes, setClientes] = useState(clientesIniciales)
-  const [especialidades, setEspecialidades] = useState(especialidadesIniciales)
-  const [tecnicos, setTecnicos] = useState(tecnicosIniciales)
-  const [solicitudes, setSolicitudes] = useState(solicitudesIniciales)
-  const [historial, setHistorial] = useState(historialInicial)
   const usuarioActivo = auth.usuario
-  const vistaInicial =
-    usuarioActivo?.rol === "tecnico" || usuarioActivo?.rol === "cliente"
-      ? "solicitudes"
-      : VISTA_DASHBOARD
-  const [vista, setVista] = useState(vistaInicial)
 
-  const nombreEspecialidad = (id) => {
-    const especialidad = especialidades.find((item) => item.id === Number(id))
-    return especialidad ? especialidad.nombre : "Sin especialidad"
-  }
+  const [vista, setVista] = useState(VISTA_DASHBOARD)
+  const [clientes, setClientes] = useState([])
+  const [especialidades, setEspecialidades] = useState([])
+  const [categorias, setCategorias] = useState([])
+  const [tecnicos, setTecnicos] = useState([])
+  const [solicitudes, setSolicitudes] = useState([])
+  const [historial, setHistorial] = useState([])
+  const [usuarios, setUsuarios] = useState([])
+  const [cargandoDatos, setCargandoDatos] = useState(false)
+  const [errorDatos, setErrorDatos] = useState("")
 
-  const agregarHistorial = (solicitudId, estadoAnterior, estadoNuevo, comentario) => {
-    setHistorial((prev) => {
-      const siguiente = prev.length ? Math.max(...prev.map((item) => item.id)) + 1 : 1
-      return [
-        ...prev,
-        {
-          id: siguiente,
-          solicitudId,
-          estadoAnterior,
-          estadoNuevo,
-          usuarioId: usuarioActivo ? usuarioActivo.id : 0,
-          fecha: hoyISO(),
-          comentario,
-        },
-      ]
-    })
-  }
+  const cargarDatos = useCallback(async () => {
+    if (!usuarioActivo) return
+
+    setCargandoDatos(true)
+    setErrorDatos("")
+
+    try {
+      const [resSolicitudes, resEspecialidades, resCategorias] = await Promise.all([
+        clienteFetch("/solicitudes?page=1&limit=50"),
+        clienteFetch("/especialidades?page=1&limit=50"),
+        clienteFetch("/categorias?page=1&limit=50"),
+      ])
+
+      const solicitudesApi = resSolicitudes?.data || []
+      const especialidadesApi = resEspecialidades?.data || []
+      const categoriasApi = resCategorias?.data || []
+
+      let clientesApi = []
+      let tecnicosApi = []
+
+      if (usuarioActivo.rol === "administrador" || usuarioActivo.rol === "coordinador") {
+        const [resClientes, resTecnicos] = await Promise.all([
+          clienteFetch("/clientes?page=1&limit=50"),
+          clienteFetch("/tecnicos?page=1&limit=50"),
+        ])
+        clientesApi = resClientes?.data || []
+        tecnicosApi = resTecnicos?.data || []
+      } else {
+        clientesApi = unicos(solicitudesApi.map((solicitud) => solicitud.cliente))
+        tecnicosApi = unicos(solicitudesApi.map((solicitud) => solicitud.tecnico))
+      }
+
+      const respuestasHistorial = await Promise.all(
+        solicitudesApi.map((solicitud) =>
+          clienteFetch(`/solicitudes/${solicitud.id}/historial`)
+            .then((respuesta) => respuesta?.data || [])
+            .catch(() => [])
+        )
+      )
+
+      const historialPlano = respuestasHistorial.flat().map((item) => ({
+        id: item.id,
+        solicitudId: item.solicitudId,
+        estadoAnterior: item.estadoAnterior,
+        estadoNuevo: item.estadoNuevo,
+        usuarioId: item.usuario ? item.usuario.id : null,
+        fecha: item.fecha,
+        comentario: item.comentario,
+      }))
+
+      const autores = unicos(
+        respuestasHistorial.flat().map((item) => item.usuario)
+      )
+
+      setSolicitudes(solicitudesApi.map(adaptarSolicitud))
+      setEspecialidades(especialidadesApi)
+      setCategorias(categoriasApi.filter((categoria) => categoria.activo !== false))
+      setClientes(clientesApi)
+      setTecnicos(tecnicosApi)
+      setHistorial(historialPlano)
+      setUsuarios(unicos([usuarioActivo, ...autores]))
+    } catch (error) {
+      setErrorDatos(error.message || "No se pudieron cargar los datos")
+    } finally {
+      setCargandoDatos(false)
+    }
+  }, [usuarioActivo])
+
+  useEffect(() => {
+    if (!usuarioActivo) {
+      setSolicitudes([])
+      setHistorial([])
+      setClientes([])
+      setTecnicos([])
+      setEspecialidades([])
+      return
+    }
+    cargarDatos()
+  }, [usuarioActivo, cargarDatos])
+
+  useEffect(() => {
+    if (!usuarioActivo) return
+    setVista(
+      usuarioActivo.rol === "tecnico" || usuarioActivo.rol === "cliente"
+        ? "solicitudes"
+        : VISTA_DASHBOARD
+    )
+  }, [usuarioActivo])
 
   const iniciarSesion = async (correo, clave) => {
     const resultado = await auth.iniciarSesion(correo, clave)
-    if (!resultado.ok) return resultado
-
-    const usuario = resultado.usuario
-    setVista(usuario?.rol === "tecnico" || usuario?.rol === "cliente" ? "solicitudes" : "dashboard")
+    if (resultado.ok) {
+      setVista(
+        resultado.usuario?.rol === "tecnico" || resultado.usuario?.rol === "cliente"
+          ? "solicitudes"
+          : VISTA_DASHBOARD
+      )
+    }
     return resultado
   }
 
@@ -79,400 +174,191 @@ function App() {
     setVista(VISTA_DASHBOARD)
   }
 
-  const crearSolicitud = (datos) => {
-    const clienteId =
-      usuarioActivo.rol === "cliente" ? usuarioActivo.clienteId : Number(datos.clienteId)
-    const especialidadId = Number(datos.especialidadId)
-
-    if (!clienteId) return { ok: false, mensaje: "Selecciona un cliente." }
-    const cliente = clientes.find((item) => item.id === clienteId)
-    if (!cliente) return { ok: false, mensaje: "El cliente seleccionado no existe." }
-    if (!cliente.activo) {
-      return { ok: false, mensaje: "El cliente está inactivo y no admite nuevas solicitudes." }
-    }
-    if (!especialidadId) return { ok: false, mensaje: "Selecciona una categoría de servicio." }
-    if (!datos.descripcion || datos.descripcion.trim().length < 15) {
-      return { ok: false, mensaje: "La descripción debe tener al menos 15 caracteres." }
-    }
-    if (!datos.sede || !datos.sede.trim()) {
-      return { ok: false, mensaje: "Indica la sede donde se atenderá el servicio." }
-    }
-    if (!datos.equipo || !datos.equipo.trim()) {
-      return { ok: false, mensaje: "Indica el equipo o recurso afectado." }
-    }
-
-    const id = solicitudes.length ? Math.max(...solicitudes.map((item) => item.id)) + 1 : 1
-    const fechaRegistro = hoyISO()
-    const nueva = {
-      id,
-      codigo: "SOL-2026-" + String(id).padStart(4, "0"),
-      clienteId,
-      categoria: nombreEspecialidad(especialidadId),
-      especialidadId,
-      prioridad: datos.prioridad || "media",
-      descripcion: datos.descripcion.trim(),
-      sede: datos.sede.trim(),
-      equipo: datos.equipo.trim(),
-      estado: "registrada",
-      tecnicoId: null,
-      fechaRegistro,
-      fechaLimite: calcularFechaLimite(fechaRegistro, datos.prioridad || "media"),
-      fechaCierre: null,
-      resolucion: "",
-      adjunto: "",
-    }
-
-    setSolicitudes((prev) => [...prev, nueva])
-    agregarHistorial(nueva.id, "", "registrada", "Registro de la solicitud")
-
-    return { ok: true }
-  }
-
-  const asignarTecnico = (solicitudId, tecnicoId, comentario) => {
-    const solicitud = solicitudes.find((item) => item.id === solicitudId)
-    const tecnico = tecnicos.find((item) => item.id === Number(tecnicoId))
-
-    if (!solicitud || !tecnico) {
-      return { ok: false, mensaje: "La solicitud o el técnico no existe." }
-    }
-    if (solicitud.estado === "cerrada" || solicitud.estado === "cancelada") {
-      return { ok: false, mensaje: "Esta solicitud ya no admite asignaciones." }
-    }
-    if (solicitud.estado === "resuelta") {
-      return { ok: false, mensaje: "La solicitud ya fue resuelta; solo falta cerrarla." }
-    }
-    if (tecnico.especialidadId !== solicitud.especialidadId) {
-      return { ok: false, mensaje: "El técnico no tiene la especialidad requerida." }
-    }
-    if (!tecnico.activo || tecnico.disponibilidad !== "disponible") {
-      return { ok: false, mensaje: "El técnico no está disponible para recibir solicitudes." }
-    }
-
-    const carga = solicitudes.filter(
-      (item) =>
-        item.tecnicoId === tecnico.id && ESTADOS_ACTIVOS.includes(item.estado)
-    ).length
-
-    if (carga >= tecnico.cargaMaxima) {
-      return { ok: false, mensaje: "El técnico alcanzó su carga máxima de trabajo." }
-    }
-
-    const estadoAnterior = solicitud.estado
-    const estadoNuevo =
-      solicitud.estado === "registrada" || solicitud.estado === "aprobada"
-        ? "asignada"
-        : solicitud.estado
-
-    setSolicitudes((prev) =>
-      prev.map((item) =>
-        item.id === solicitudId ? { ...item, tecnicoId: tecnico.id, estado: estadoNuevo } : item
-      )
-    )
-
-    agregarHistorial(
-      solicitudId,
-      estadoAnterior,
-      estadoNuevo,
-      comentario && comentario.trim()
-        ? comentario.trim()
-        : "Asignación al técnico " + tecnico.nombre
-    )
-
-    return { ok: true }
-  }
-
-  const cambiarEstado = (solicitudId, nuevoEstado, comentario, resolucion) => {
-    const solicitud = solicitudes.find((item) => item.id === solicitudId)
-    if (!solicitud) return { ok: false, mensaje: "La solicitud no existe." }
-
-    if (usuarioActivo.rol === "cliente") {
-      return { ok: false, mensaje: "El cliente no puede cambiar el estado de una solicitud." }
-    }
-    if (usuarioActivo.rol === "tecnico" && solicitud.tecnicoId !== usuarioActivo.tecnicoId) {
-      return { ok: false, mensaje: "Solo puedes modificar las solicitudes asignadas a tu cargo." }
-    }
-    if (solicitud.estado === "cerrada") {
-      return { ok: false, mensaje: "Una solicitud cerrada no puede retroceder de estado." }
-    }
-    if (solicitud.estado === "cancelada") {
-      return { ok: false, mensaje: "Una solicitud cancelada no puede cambiar de estado." }
-    }
-    if (solicitud.estado === nuevoEstado) {
-      return { ok: false, mensaje: "La solicitud ya se encuentra en ese estado." }
-    }
-    if (nuevoEstado === "asignada" && !solicitud.tecnicoId) {
-      return {
-        ok: false,
-        mensaje: "Asigna un técnico antes de pasar la solicitud al estado Asignada.",
+  const crearSolicitud = async (datos) => {
+    try {
+      const cuerpo = {
+        categoriaId: Number(datos.especialidadId),
+        prioridad: datos.prioridad,
+        descripcion: datos.descripcion,
+        sede: datos.sede,
+        equipo: datos.equipo,
       }
-    }
-
-    const permitidos = TRANSICIONES[solicitud.estado] || []
-    if (!permitidos.includes(nuevoEstado)) {
-      return { ok: false, mensaje: "Ese cambio de estado no está permitido." }
-    }
-
-    const esFinal = nuevoEstado === "resuelta" || nuevoEstado === "cerrada"
-    const textoResolucion = (resolucion || "").trim() || solicitud.resolucion
-
-    if (esFinal && textoResolucion.trim().length < 20) {
-      return {
-        ok: false,
-        mensaje: "Para resolver o cerrar, documenta la resolución (mínimo 20 caracteres).",
+      if (usuarioActivo.rol !== "cliente") {
+        cuerpo.clienteId = Number(datos.clienteId)
       }
+      await clienteFetch("/solicitudes", {
+        method: "POST",
+        body: JSON.stringify(cuerpo),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-
-    const fechaCierre = esFinal ? solicitud.fechaCierre || hoyISO() : null
-
-    setSolicitudes((prev) =>
-      prev.map((item) =>
-        item.id === solicitudId
-          ? {
-              ...item,
-              estado: nuevoEstado,
-              resolucion: esFinal ? textoResolucion : item.resolucion,
-              fechaCierre,
-            }
-          : item
-      )
-    )
-
-    agregarHistorial(
-      solicitudId,
-      solicitud.estado,
-      nuevoEstado,
-      comentario && comentario.trim() ? comentario.trim() : "Cambio de estado"
-    )
-
-    return { ok: true }
   }
 
-  const crearCliente = (datos) => {
-    const nombre = datos.nombre.trim()
-    const ruc = datos.ruc.trim()
-    const correo = datos.correo.trim()
-    const telefono = datos.telefono.trim()
-    const sede = datos.sede.trim()
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (!/^\d{13}$/.test(ruc)) return { ok: false, mensaje: "El RUC debe tener exactamente 13 dígitos." }
-    if (!correo.includes("@") || !correo.includes(".")) {
-      return { ok: false, mensaje: "El correo no tiene un formato válido." }
+  const asignarTecnico = async (solicitudId, tecnicoId, motivo) => {
+    try {
+      await clienteFetch(`/solicitudes/${solicitudId}/asignaciones`, {
+        method: "POST",
+        body: JSON.stringify({ tecnicoId, motivo }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (!/^\d{7,10}$/.test(telefono)) {
-      return { ok: false, mensaje: "El teléfono debe tener entre 7 y 10 dígitos." }
-    }
-    if (!sede) return { ok: false, mensaje: "La sede es obligatoria." }
-    if (clientes.some((item) => item.ruc === ruc)) {
-      return { ok: false, mensaje: "Ya existe un cliente con ese RUC." }
-    }
-
-    const id = clientes.length ? Math.max(...clientes.map((item) => item.id)) + 1 : 1
-    const nuevo = {
-      id,
-      nombre,
-      ruc,
-      correo,
-      telefono,
-      sede,
-      activo: Boolean(datos.activo),
-    }
-    setClientes((prev) => [...prev, nuevo])
-    return { ok: true }
   }
 
-  const editarCliente = (datos) => {
-    const id = Number(datos.id)
-    const nombre = datos.nombre.trim()
-    const ruc = datos.ruc.trim()
-    const correo = datos.correo.trim()
-    const telefono = datos.telefono.trim()
-    const sede = datos.sede.trim()
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (!/^\d{13}$/.test(ruc)) return { ok: false, mensaje: "El RUC debe tener exactamente 13 dígitos." }
-    if (!correo.includes("@") || !correo.includes(".")) {
-      return { ok: false, mensaje: "El correo no tiene un formato válido." }
+  const cambiarEstado = async (solicitudId, nuevoEstado, comentario, resolucion) => {
+    try {
+      await clienteFetch(`/solicitudes/${solicitudId}/estado`, {
+        method: "PATCH",
+        body: JSON.stringify({ estado: nuevoEstado, comentario, resolucion }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (!/^\d{7,10}$/.test(telefono)) {
-      return { ok: false, mensaje: "El teléfono debe tener entre 7 y 10 dígitos." }
-    }
-    if (!sede) return { ok: false, mensaje: "La sede es obligatoria." }
-    if (clientes.some((item) => item.ruc === ruc && item.id !== id)) {
-      return { ok: false, mensaje: "Ya existe otro cliente con ese RUC." }
-    }
-
-    setClientes((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, nombre, ruc, correo, telefono, sede, activo: Boolean(datos.activo) }
-          : item
-      )
-    )
-    return { ok: true }
   }
 
-  const eliminarCliente = (id) => {
-    if (solicitudes.some((item) => item.clienteId === id)) {
-      return { ok: false, mensaje: "No se puede eliminar: el cliente tiene solicitudes registradas." }
+  const crearCliente = async (datos) => {
+    try {
+      await clienteFetch("/clientes", {
+        method: "POST",
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          ruc: datos.ruc,
+          correo: datos.correo,
+          telefono: datos.telefono,
+          sede: datos.sede,
+          activo: Boolean(datos.activo),
+        }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (usuarios.some((item) => item.clienteId === id)) {
-      return { ok: false, mensaje: "No se puede eliminar: el cliente tiene un usuario asociado." }
-    }
-    setClientes((prev) => prev.filter((item) => item.id !== id))
-    return { ok: true }
   }
 
-  const crearTecnico = (datos) => {
-    const nombre = datos.nombre.trim()
-    const correo = datos.correo.trim()
-    const telefono = datos.telefono.trim()
-    const especialidadId = Number(datos.especialidadId)
-    const cargaMaxima = Number(datos.cargaMaxima)
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (!correo.includes("@") || !correo.includes(".")) {
-      return { ok: false, mensaje: "El correo no tiene un formato válido." }
+  const editarCliente = async (datos) => {
+    try {
+      await clienteFetch(`/clientes/${datos.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          ruc: datos.ruc,
+          correo: datos.correo,
+          telefono: datos.telefono,
+          sede: datos.sede,
+          activo: Boolean(datos.activo),
+        }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (!/^\d{7,10}$/.test(telefono)) {
-      return { ok: false, mensaje: "El teléfono debe tener entre 7 y 10 dígitos." }
-    }
-    if (!especialidades.some((item) => item.id === especialidadId)) {
-      return { ok: false, mensaje: "Selecciona una especialidad válida." }
-    }
-    if (cargaMaxima < 1 || cargaMaxima > 10) {
-      return { ok: false, mensaje: "La carga máxima debe estar entre 1 y 10." }
-    }
-    if (tecnicos.some((item) => item.correo === correo)) {
-      return { ok: false, mensaje: "Ya existe un técnico con ese correo." }
-    }
-
-    const id = tecnicos.length ? Math.max(...tecnicos.map((item) => item.id)) + 1 : 1
-    const nuevo = {
-      id,
-      nombre,
-      correo,
-      telefono,
-      especialidadId,
-      disponibilidad: datos.disponibilidad || "disponible",
-      cargaMaxima,
-      activo: Boolean(datos.activo),
-    }
-    setTecnicos((prev) => [...prev, nuevo])
-    return { ok: true }
   }
 
-  const editarTecnico = (datos) => {
-    const id = Number(datos.id)
-    const nombre = datos.nombre.trim()
-    const correo = datos.correo.trim()
-    const telefono = datos.telefono.trim()
-    const especialidadId = Number(datos.especialidadId)
-    const cargaMaxima = Number(datos.cargaMaxima)
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (!correo.includes("@") || !correo.includes(".")) {
-      return { ok: false, mensaje: "El correo no tiene un formato válido." }
+  const eliminarCliente = async (id) => {
+    try {
+      await clienteFetch(`/clientes/${id}`, { method: "DELETE" })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (!/^\d{7,10}$/.test(telefono)) {
-      return { ok: false, mensaje: "El teléfono debe tener entre 7 y 10 dígitos." }
-    }
-    if (!especialidades.some((item) => item.id === especialidadId)) {
-      return { ok: false, mensaje: "Selecciona una especialidad válida." }
-    }
-    if (cargaMaxima < 1 || cargaMaxima > 10) {
-      return { ok: false, mensaje: "La carga máxima debe estar entre 1 y 10." }
-    }
-    if (tecnicos.some((item) => item.correo === correo && item.id !== id)) {
-      return { ok: false, mensaje: "Ya existe otro técnico con ese correo." }
-    }
-
-    setTecnicos((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              nombre,
-              correo,
-              telefono,
-              especialidadId,
-              disponibilidad: datos.disponibilidad || item.disponibilidad,
-              cargaMaxima,
-              activo: Boolean(datos.activo),
-            }
-          : item
-      )
-    )
-    return { ok: true }
   }
 
-  const eliminarTecnico = (id) => {
-    const tieneActivas = solicitudes.some(
-      (item) =>
-        item.tecnicoId === id && item.estado !== "cerrada" && item.estado !== "cancelada"
-    )
-    if (tieneActivas) {
-      return { ok: false, mensaje: "No se puede eliminar: el técnico tiene solicitudes activas." }
+  const crearTecnico = async (datos) => {
+    try {
+      await clienteFetch("/tecnicos", {
+        method: "POST",
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          correo: datos.correo,
+          telefono: datos.telefono,
+          especialidadId: Number(datos.especialidadId),
+          disponibilidad: datos.disponibilidad,
+          cargaMaxima: Number(datos.cargaMaxima),
+          activo: Boolean(datos.activo),
+        }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (usuarios.some((item) => item.tecnicoId === id)) {
-      return { ok: false, mensaje: "No se puede eliminar: el técnico tiene un usuario asociado." }
-    }
-    setTecnicos((prev) => prev.filter((item) => item.id !== id))
-    return { ok: true }
   }
 
-  const crearEspecialidad = (datos) => {
-    const nombre = datos.nombre.trim()
-    const descripcion = datos.descripcion.trim()
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (especialidades.some((item) => item.nombre.toLowerCase() === nombre.toLowerCase())) {
-      return { ok: false, mensaje: "Ya existe una especialidad con ese nombre." }
+  const editarTecnico = async (datos) => {
+    try {
+      await clienteFetch(`/tecnicos/${datos.id}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          nombre: datos.nombre,
+          correo: datos.correo,
+          telefono: datos.telefono,
+          especialidadId: Number(datos.especialidadId),
+          disponibilidad: datos.disponibilidad,
+          cargaMaxima: Number(datos.cargaMaxima),
+          activo: Boolean(datos.activo),
+        }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-
-    const id = especialidades.length
-      ? Math.max(...especialidades.map((item) => item.id)) + 1
-      : 1
-    setEspecialidades((prev) => [...prev, { id, nombre, descripcion }])
-    return { ok: true }
   }
 
-  const editarEspecialidad = (datos) => {
-    const id = Number(datos.id)
-    const nombre = datos.nombre.trim()
-    const descripcion = datos.descripcion.trim()
-
-    if (nombre.length < 3) return { ok: false, mensaje: "El nombre debe tener al menos 3 caracteres." }
-    if (
-      especialidades.some(
-        (item) => item.nombre.toLowerCase() === nombre.toLowerCase() && item.id !== id
-      )
-    ) {
-      return { ok: false, mensaje: "Ya existe otra especialidad con ese nombre." }
+  const eliminarTecnico = async (id) => {
+    try {
+      await clienteFetch(`/tecnicos/${id}`, { method: "DELETE" })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-
-    setEspecialidades((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, nombre, descripcion } : item))
-    )
-    return { ok: true }
   }
 
-  const eliminarEspecialidad = (id) => {
-    if (tecnicos.some((item) => item.especialidadId === id)) {
-      return { ok: false, mensaje: "No se puede eliminar: hay técnicos que usan esta especialidad." }
+  const crearEspecialidad = async (datos) => {
+    try {
+      await clienteFetch("/especialidades", {
+        method: "POST",
+        body: JSON.stringify({ nombre: datos.nombre, descripcion: datos.descripcion }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    setEspecialidades((prev) => prev.filter((item) => item.id !== id))
-    return { ok: true }
   }
 
-  const solicitudesVisibles = () => {
-    if (usuarioActivo.rol === "cliente") {
-      return solicitudes.filter((item) => item.clienteId === usuarioActivo.clienteId)
+  const editarEspecialidad = async (datos) => {
+    try {
+      await clienteFetch(`/especialidades/${datos.id}`, {
+        method: "PUT",
+        body: JSON.stringify({ nombre: datos.nombre, descripcion: datos.descripcion }),
+      })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    if (usuarioActivo.rol === "tecnico") {
-      return solicitudes.filter((item) => item.tecnicoId === usuarioActivo.tecnicoId)
+  }
+
+  const eliminarEspecialidad = async (id) => {
+    try {
+      await clienteFetch(`/especialidades/${id}`, { method: "DELETE" })
+      await cargarDatos()
+      return { ok: true }
+    } catch (error) {
+      return respuestaError(error)
     }
-    return solicitudes
   }
 
   const noLeidas = usuarioActivo
@@ -482,6 +368,8 @@ function App() {
     : 0
 
   const renderVista = () => {
+    if (!usuarioActivo) return null
+
     if (!puedeVer(usuarioActivo.rol, vista)) {
       return (
         <EmptyState
@@ -492,24 +380,16 @@ function App() {
     }
 
     if (vista === VISTA_DASHBOARD) {
-      return (
-        <Dashboard
-          usuario={usuarioActivo}
-          solicitudes={solicitudes}
-          tecnicos={tecnicos}
-          clientes={clientes}
-          onNavegar={setVista}
-        />
-      )
+      return <Dashboard usuario={usuarioActivo} />
     }
 
     if (vista === "solicitudes") {
       return (
         <ListaSolicitudes
-          solicitudes={solicitudesVisibles()}
-          clientes={clientes}
+          solicitudes={solicitudes}
+          clientes={clientes.filter((cliente) => cliente.activo !== false)}
           tecnicos={tecnicos}
-          especialidades={especialidades}
+          especialidades={categorias}
           historial={historial}
           usuarios={usuarios}
           usuario={usuarioActivo}
@@ -566,7 +446,7 @@ function App() {
           errorApi={notificacionesApi.errorApi}
           cargandoApi={notificacionesApi.cargando}
           estadoConexion={notificacionesApi.estadoConexion}
-          errorSse={notificacionesApi.errorSse}
+          onMarcarLeida={notificacionesApi.marcarLeida}
         />
       )
     }
@@ -586,8 +466,14 @@ function App() {
     return <EmptyState titulo="Vista no encontrada" mensaje="Selecciona una opción del menú." />
   }
 
-  const contenidoProtegido =
-    auth.autenticado && !auth.cargando ? (
+  return (
+    <RutaProtegida
+      autenticado={auth.autenticado}
+      cargando={auth.cargando}
+      errorSesion={auth.errorSesion}
+      usuariosDemo={usuariosIniciales}
+      iniciarSesion={iniciarSesion}
+    >
       <div className="app">
         <Sidebar
           usuario={usuarioActivo}
@@ -603,20 +489,13 @@ function App() {
             noLeidas={noLeidas}
             onNavegar={setVista}
           />
-          <main className="app-contenido">{renderVista()}</main>
+          <main className="app-contenido">
+            {errorDatos && <p className="ui-alerta ui-alerta-error">{errorDatos}</p>}
+            {cargandoDatos && <p className="ui-ayuda">Cargando datos del servidor...</p>}
+            {renderVista()}
+          </main>
         </div>
       </div>
-    ) : null
-
-  return (
-    <RutaProtegida
-      autenticado={auth.autenticado}
-      cargando={auth.cargando}
-      errorSesion={auth.errorSesion}
-      usuariosDemo={usuarios}
-      iniciarSesion={iniciarSesion}
-    >
-      {contenidoProtegido}
     </RutaProtegida>
   )
 }

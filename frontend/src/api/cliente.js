@@ -1,5 +1,5 @@
 const entorno = typeof import.meta.env === "object" ? import.meta.env : {}
-const API_URL = (entorno.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "")
+export const API_URL = (entorno.VITE_API_URL || "http://localhost:3000/api").replace(/\/$/, "")
 
 let tokenAutenticacion = null
 
