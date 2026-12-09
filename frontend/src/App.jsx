@@ -1,7 +1,6 @@
 import { useState } from "react"
 import "./App.css"
 import "./components/ui/ui.css"
-import Login from "./components/auth/Login.jsx"
 import Sidebar from "./components/layout/Sidebar.jsx"
 import Header from "./components/layout/Header.jsx"
 import Dashboard from "./components/dashboard/Dashboard.jsx"
@@ -18,21 +17,30 @@ import { especialidadesIniciales } from "./data/especialidades.js"
 import { tecnicosIniciales } from "./data/tecnicos.js"
 import { solicitudesIniciales } from "./data/solicitudes.js"
 import { historialInicial } from "./data/historial.js"
-import { notificacionesIniciales } from "./data/notificaciones.js"
-import { hoyISO, etiquetaEstado } from "./utils/formato.js"
+import { hoyISO } from "./utils/formato.js"
 import { calcularFechaLimite, ESTADOS_ACTIVOS, TRANSICIONES } from "./utils/plazos.js"
 import { puedeVer } from "./utils/permisos.js"
+import { useAuth } from "./auth/AuthContextValue.js"
+import RutaProtegida from "./auth/RutaProtegida.jsx"
+import { VISTA_DASHBOARD } from "./routes/routes_dashboard.js"
+import { VISTA_NOTIFICACIONES } from "./routes/routes_notificaciones.js"
+import { useNotificaciones } from "./hooks/useNotificaciones.js"
 
 function App() {
+  const auth = useAuth()
+  const notificacionesApi = useNotificaciones()
   const usuarios = usuariosIniciales
   const [clientes, setClientes] = useState(clientesIniciales)
   const [especialidades, setEspecialidades] = useState(especialidadesIniciales)
   const [tecnicos, setTecnicos] = useState(tecnicosIniciales)
   const [solicitudes, setSolicitudes] = useState(solicitudesIniciales)
   const [historial, setHistorial] = useState(historialInicial)
-  const [notificaciones, setNotificaciones] = useState(notificacionesIniciales)
-  const [usuarioActivo, setUsuarioActivo] = useState(null)
-  const [vista, setVista] = useState("dashboard")
+  const usuarioActivo = auth.usuario
+  const vistaInicial =
+    usuarioActivo?.rol === "tecnico" || usuarioActivo?.rol === "cliente"
+      ? "solicitudes"
+      : VISTA_DASHBOARD
+  const [vista, setVista] = useState(vistaInicial)
 
   const nombreEspecialidad = (id) => {
     const especialidad = especialidades.find((item) => item.id === Number(id))
@@ -57,45 +65,18 @@ function App() {
     })
   }
 
-  const notificar = (destinatarios, solicitudId, mensaje) => {
-    if (!destinatarios.length) return
-    setNotificaciones((prev) => {
-      const inicio = prev.length ? Math.max(...prev.map((item) => item.id)) + 1 : 1
-      const nuevas = destinatarios.map((usuario, indice) => ({
-        id: inicio + indice,
-        usuarioId: usuario.id,
-        solicitudId,
-        mensaje,
-        leida: false,
-        fecha: hoyISO(),
-      }))
-      return [...prev, ...nuevas]
-    })
-  }
+  const iniciarSesion = async (correo, clave) => {
+    const resultado = await auth.iniciarSesion(correo, clave)
+    if (!resultado.ok) return resultado
 
-  const destinatariosCoordinacion = () =>
-    usuarios.filter(
-      (usuario) => usuario.rol === "administrador" || usuario.rol === "coordinador"
-    )
-
-  const iniciarSesion = (correo, clave) => {
-    const correoNormalizado = correo.trim().toLowerCase()
-    const usuario = usuarios.find(
-      (item) => item.correo.toLowerCase() === correoNormalizado && item.clave === clave
-    )
-
-    if (!usuario) {
-      return { ok: false, mensaje: "Correo o contraseña incorrectos." }
-    }
-
-    setUsuarioActivo(usuario)
-    setVista(usuario.rol === "tecnico" || usuario.rol === "cliente" ? "solicitudes" : "dashboard")
-    return { ok: true }
+    const usuario = resultado.usuario
+    setVista(usuario?.rol === "tecnico" || usuario?.rol === "cliente" ? "solicitudes" : "dashboard")
+    return resultado
   }
 
   const cerrarSesion = () => {
-    setUsuarioActivo(null)
-    setVista("dashboard")
+    auth.cerrarSesion()
+    setVista(VISTA_DASHBOARD)
   }
 
   const crearSolicitud = (datos) => {
@@ -143,12 +124,6 @@ function App() {
 
     setSolicitudes((prev) => [...prev, nueva])
     agregarHistorial(nueva.id, "", "registrada", "Registro de la solicitud")
-    notificar(destinatariosCoordinacion(), nueva.id, "Nueva solicitud " + nueva.codigo + " registrada.")
-
-    const usuarioCliente = usuarios.find((item) => item.clienteId === nueva.clienteId)
-    if (usuarioCliente) {
-      notificar([usuarioCliente], nueva.id, "Tu solicitud " + nueva.codigo + " fue registrada.")
-    }
 
     return { ok: true }
   }
@@ -202,30 +177,6 @@ function App() {
         ? comentario.trim()
         : "Asignación al técnico " + tecnico.nombre
     )
-
-    notificar(
-      destinatariosCoordinacion(),
-      solicitudId,
-      "La solicitud " + solicitud.codigo + " fue asignada a " + tecnico.nombre + "."
-    )
-
-    const usuarioTecnico = usuarios.find((item) => item.tecnicoId === tecnico.id)
-    if (usuarioTecnico) {
-      notificar(
-        [usuarioTecnico],
-        solicitudId,
-        "Se te asignó la solicitud " + solicitud.codigo + "."
-      )
-    }
-
-    const usuarioCliente = usuarios.find((item) => item.clienteId === solicitud.clienteId)
-    if (usuarioCliente) {
-      notificar(
-        [usuarioCliente],
-        solicitudId,
-        "Tu solicitud " + solicitud.codigo + " fue asignada a " + tecnico.nombre + "."
-      )
-    }
 
     return { ok: true }
   }
@@ -292,21 +243,6 @@ function App() {
       nuevoEstado,
       comentario && comentario.trim() ? comentario.trim() : "Cambio de estado"
     )
-
-    notificar(
-      destinatariosCoordinacion(),
-      solicitudId,
-      "La solicitud " + solicitud.codigo + " pasó al estado " + etiquetaEstado(nuevoEstado) + "."
-    )
-
-    const usuarioCliente = usuarios.find((item) => item.clienteId === solicitud.clienteId)
-    if (usuarioCliente) {
-      notificar(
-        [usuarioCliente],
-        solicitudId,
-        "Tu solicitud " + solicitud.codigo + " cambió al estado " + etiquetaEstado(nuevoEstado) + "."
-      )
-    }
 
     return { ok: true }
   }
@@ -529,24 +465,6 @@ function App() {
     return { ok: true }
   }
 
-  const marcarLeida = (id) => {
-    setNotificaciones((prev) =>
-      prev.map((item) =>
-        item.id === id && item.usuarioId === usuarioActivo.id
-          ? { ...item, leida: true }
-          : item
-      )
-    )
-  }
-
-  const marcarTodas = () => {
-    setNotificaciones((prev) =>
-      prev.map((item) =>
-        item.usuarioId === usuarioActivo.id ? { ...item, leida: true } : item
-      )
-    )
-  }
-
   const solicitudesVisibles = () => {
     if (usuarioActivo.rol === "cliente") {
       return solicitudes.filter((item) => item.clienteId === usuarioActivo.clienteId)
@@ -558,8 +476,9 @@ function App() {
   }
 
   const noLeidas = usuarioActivo
-    ? notificaciones.filter((item) => item.usuarioId === usuarioActivo.id && !item.leida)
-        .length
+    ? notificacionesApi.notificaciones.filter(
+        (item) => item.usuarioId === usuarioActivo.id && !item.leida
+      ).length
     : 0
 
   const renderVista = () => {
@@ -572,7 +491,7 @@ function App() {
       )
     }
 
-    if (vista === "dashboard") {
+    if (vista === VISTA_DASHBOARD) {
       return (
         <Dashboard
           usuario={usuarioActivo}
@@ -638,14 +557,16 @@ function App() {
       )
     }
 
-    if (vista === "notificaciones") {
+    if (vista === VISTA_NOTIFICACIONES) {
       return (
         <PanelNotificaciones
-          notificaciones={notificaciones}
+          notificaciones={notificacionesApi.notificaciones}
           usuario={usuarioActivo}
           solicitudes={solicitudes}
-          onMarcarLeida={marcarLeida}
-          onMarcarTodas={marcarTodas}
+          errorApi={notificacionesApi.errorApi}
+          cargandoApi={notificacionesApi.cargando}
+          estadoConexion={notificacionesApi.estadoConexion}
+          errorSse={notificacionesApi.errorSse}
         />
       )
     }
@@ -665,29 +586,38 @@ function App() {
     return <EmptyState titulo="Vista no encontrada" mensaje="Selecciona una opción del menú." />
   }
 
-  if (!usuarioActivo) {
-    return <Login usuarios={usuarios} onIngresar={iniciarSesion} />
-  }
-
-  return (
-    <div className="app">
-      <Sidebar
-        usuario={usuarioActivo}
-        vista={vista}
-        noLeidas={noLeidas}
-        onNavegar={setVista}
-        onCerrarSesion={cerrarSesion}
-      />
-      <div className="app-main">
-        <Header
+  const contenidoProtegido =
+    auth.autenticado && !auth.cargando ? (
+      <div className="app">
+        <Sidebar
           usuario={usuarioActivo}
           vista={vista}
           noLeidas={noLeidas}
           onNavegar={setVista}
+          onCerrarSesion={cerrarSesion}
         />
-        <main className="app-contenido">{renderVista()}</main>
+        <div className="app-main">
+          <Header
+            usuario={usuarioActivo}
+            vista={vista}
+            noLeidas={noLeidas}
+            onNavegar={setVista}
+          />
+          <main className="app-contenido">{renderVista()}</main>
+        </div>
       </div>
-    </div>
+    ) : null
+
+  return (
+    <RutaProtegida
+      autenticado={auth.autenticado}
+      cargando={auth.cargando}
+      errorSesion={auth.errorSesion}
+      usuariosDemo={usuarios}
+      iniciarSesion={iniciarSesion}
+    >
+      {contenidoProtegido}
+    </RutaProtegida>
   )
 }
 

@@ -1,0 +1,143 @@
+openapi: 3.0.3
+info:
+  title: ServiGest API
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Usuario:
+      type: object
+      required: [id, nombre, correo, rol]
+      properties:
+        id:
+          type: integer
+        nombre:
+          type: string
+        correo:
+          type: string
+          format: email
+        rol:
+          type: string
+          enum: [administrador, coordinador, tecnico, cliente]
+        clienteId:
+          type: integer
+          nullable: true
+        tecnicoId:
+          type: integer
+          nullable: true
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+paths:
+  /auth/login:
+    post:
+      summary: Iniciar sesión
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correo, clave]
+              properties:
+                correo:
+                  type: string
+                  format: email
+                clave:
+                  type: string
+      responses:
+        "200":
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status_code, data]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status_code:
+                    type: integer
+                    enum: [200]
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required: [token, usuario]
+                    properties:
+                      token:
+                        type: string
+                      usuario:
+                        $ref: "#/components/schemas/Usuario"
+        "400":
+          description: Campos incompletos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Credenciales inválidas o usuario inactivo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/perfil:
+    get:
+      security:
+        - bearerAuth: []
+      summary: Consultar el perfil autenticado
+      responses:
+        "200":
+          description: Perfil obtenido
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, status_code, data]
+                properties:
+                  success:
+                    type: boolean
+                    enum: [true]
+                  status_code:
+                    type: integer
+                    enum: [200]
+                  message:
+                    type: string
+                  data:
+                    $ref: "#/components/schemas/Usuario"
+        "401":
+          description: Token inválido o requerido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /dashboard/indicadores:
+    get:
+      summary: Indicadores del dashboard
+      description: Ruta listada en README; implementación y estructura de respuesta pendientes del backend.
+      responses:
+        default:
+          description: Contrato pendiente de confirmación por el backend.
+  /notificaciones:
+    get:
+      summary: Listar notificaciones del usuario
+      description: Ruta listada en README; implementación y estructura de respuesta pendientes del backend.
+      responses:
+        default:
+          description: Contrato pendiente de confirmación por el backend.

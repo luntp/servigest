@@ -1,4 +1,3 @@
-import Boton from "../ui/Boton.jsx"
 import EmptyState from "../ui/EmptyState.jsx"
 import ItemNotificacion from "./ItemNotificacion.jsx"
 import "./notificaciones.css"
@@ -7,8 +6,10 @@ function PanelNotificaciones({
   notificaciones,
   usuario,
   solicitudes,
-  onMarcarLeida,
-  onMarcarTodas,
+  errorApi,
+  cargandoApi,
+  estadoConexion,
+  errorSse,
 }) {
   const propias = notificaciones
     .filter((notificacion) => notificacion.usuarioId === usuario.id)
@@ -25,16 +26,19 @@ function PanelNotificaciones({
           <p className="ui-seccion-sub">
             {propias.length} notificaciones · {noLeidas} sin leer
           </p>
+          <p className="ui-seccion-sub">Conexión SSE: {estadoConexion}</p>
         </div>
-        {noLeidas > 0 && (
-          <Boton
-            texto="Marcar todas como leídas"
-            tipo="secundario"
-            onClick={onMarcarTodas}
-          />
-        )}
       </div>
 
+      {errorApi && (
+        <p className="ui-alerta ui-alerta-error">
+          No fue posible cargar las notificaciones: {errorApi.message}
+        </p>
+      )}
+      {cargandoApi && (
+        <p className="ui-ayuda">Cargando notificaciones del servidor...</p>
+      )}
+      {errorSse && <p className="ui-ayuda">{errorSse.message}</p>}
       {propias.length === 0 ? (
         <EmptyState
           titulo="No tienes notificaciones"
@@ -49,7 +53,6 @@ function PanelNotificaciones({
               solicitud={solicitudes.find(
                 (solicitud) => solicitud.id === notificacion.solicitudId
               )}
-              onMarcar={onMarcarLeida}
             />
           ))}
         </ul>

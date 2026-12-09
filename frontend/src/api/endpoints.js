@@ -1,0 +1,12 @@
+export const ENDPOINTS = Object.freeze({
+  auth: {
+    login: "/auth/login",
+    perfil: "/auth/perfil",
+  },
+  dashboard: {
+    indicadores: "/dashboard/indicadores",
+  },
+  notificaciones: {
+    listado: "/notificaciones",
+  },
+})

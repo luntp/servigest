@@ -2,14 +2,14 @@ import { useState } from "react"
 import { etiquetaRol } from "../../utils/formato.js"
 import "./Login.css"
 
-function Login({ usuarios, onIngresar }) {
+function Login({ usuarios, onIngresar, mensajeInicial = "" }) {
   const [correo, setCorreo] = useState("")
   const [clave, setClave] = useState("")
-  const [error, setError] = useState("")
+  const [error, setError] = useState(mensajeInicial)
 
-  const manejarEnvio = (evento) => {
+  const manejarEnvio = async (evento) => {
     evento.preventDefault()
-    const resultado = onIngresar(correo, clave)
+    const resultado = await onIngresar(correo, clave)
     if (!resultado.ok) setError(resultado.mensaje)
   }
 
