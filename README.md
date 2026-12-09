@@ -80,7 +80,7 @@ Todos usan la clave `1234`.
 | PATCH | /api/notificaciones/:id/leida | Marcar notificación como leída |
 | GET | /api/notificaciones/stream | Notificaciones en vivo por SSE (token en `?token=`) |
 
-Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos, y todas las escrituras, requieren rol administrador o coordinador. Las actualizaciones de catálogos usan `PUT`.
+Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos requieren rol administrador o coordinador; las escrituras de catálogos y parámetros, solo administrador. Las actualizaciones usan `PUT`.
 
 Parámetros de `GET /api/solicitudes`: `page` (mayor o igual a 1), `limit` (1 a 50, por defecto 10), `estado`, `prioridad`, `clienteId`, `tecnicoId`, `desde`, `hasta`, `busqueda` y `sede`.
 

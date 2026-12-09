@@ -20,7 +20,7 @@ const MENU_ADMIN = [
 
 export const MENU_POR_ROL = {
   administrador: MENU_ADMIN,
-  coordinador: MENU_ADMIN,
+  coordinador: ["dashboard", "solicitudes", "notificaciones", "perfil"],
   tecnico: ["solicitudes", "notificaciones", "perfil"],
   cliente: ["solicitudes", "notificaciones", "perfil"],
 }
