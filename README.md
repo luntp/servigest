@@ -19,6 +19,15 @@ servigest/
 | John Taday | Solicitudes, asignaciones e historial |
 | Xavier Salazar | Dashboard, notificaciones en tiempo real e integración |
 
+## Documentación
+
+| Archivo | Contenido |
+|---|---|
+| `docs/arquitectura.png` | Arquitectura: navegador, capas del servidor y base de datos |
+| `docs/modelo_logico.png` | Modelo lógico: entidades, atributos y relaciones |
+| `docs/modelo_fisico.png` | Modelo físico: las 10 tablas con tipos de datos |
+| `docs/pruebas.md` | Pruebas del módulo de solicitudes |
+
 ## Requisitos
 
 - Node.js 20.19 o superior
