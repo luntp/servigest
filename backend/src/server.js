@@ -11,6 +11,7 @@ import { rutas_parametros } from './routes/routes_parametros.js';
 import { rutas_solicitudes } from './routes/routes_solicitudes.js';
 import { rutas_dashboard } from './routes/routes_dashboard.js';
 import { rutas_notificaciones } from './routes/routes_notificaciones.js';
+import { rutas_docs } from './routes/routes_docs.js';
 import { error_not_found, error_bad_request, error_internal } from './responses/error.js';
 
 const app = express();
@@ -40,6 +41,7 @@ app.use('/api', rutas_parametros);
 app.use('/api', rutas_solicitudes);
 app.use('/api', rutas_dashboard);
 app.use('/api', rutas_notificaciones);
+app.use(rutas_docs);
 
 app.use((req, res) => {
     res.status(404).json(error_not_found('RUTA_NO_ENCONTRADA', 'Ruta de acceso NO válida'));

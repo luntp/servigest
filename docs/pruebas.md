@@ -157,8 +157,23 @@ El menú lateral pasa a barra horizontal por debajo de 900 px. Las tablas conser
 
 - Salida de `npm run pruebas` en el backend: 33 pruebas, 33 correctas, 0 fallidas.
 - Salida de `npm test` en el frontend: 20 pruebas, 20 correctas, 0 fallidas.
-- Capturas de la aplicación en 1440 px y 390 px.
 - Historial de commits del repositorio con la corrección de cada defecto.
+
+Capturas de la aplicación en ejecución:
+
+| Archivo | Contenido |
+|---|---|
+| `docs/capturas/01_login.png` | Pantalla de acceso con los usuarios de prueba |
+| `docs/capturas/02_dashboard.png` | Indicadores, filtros por fecha y evolución diaria |
+| `docs/capturas/03_detalle_historial.png` | Detalle de una solicitud cerrada con historial auditado |
+| `docs/capturas/04_perfil_clave.png` | Mi perfil con el cambio de clave |
+
+Verificación responsiva medida en el navegador:
+
+| Ancho | Resultado |
+|---|---|
+| 1440 px | Sin desborde; menú lateral, cuatro tarjetas y gráficos completos |
+| 390 px | Sin desborde; menú horizontal, tarjetas en una columna y tablas con desplazamiento interno |
 
 ---
 

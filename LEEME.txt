@@ -1,0 +1,60 @@
+SERVIGEST - COMO EJECUTAR EL PROYECTO
+=====================================
+
+Requisitos
+- Node.js 20.19 o superior
+- MySQL 8 (o MariaDB 10.6) con el servicio encendido
+
+1. BACKEND  (primera terminal)
+   cd backend
+   npm install
+   copy .env.example .env
+
+   Abrir el archivo .env y poner el usuario y la clave de MySQL:
+
+   DATABASE_URL="mysql://root:TUCLAVE@localhost:3306/servigest_db"
+   DB_USER=root
+   DB_PASSWORD=TUCLAVE
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_NAME=servigest_db
+
+   Despues:
+
+   npm run setup
+   npm run dev
+
+   - API:              http://localhost:3000/api
+   - Estado:           http://localhost:3000/api/salud
+   - Documentacion:    http://localhost:3000/api-docs
+
+2. FRONTEND  (segunda terminal)
+   cd frontend
+   npm install
+   npm run dev
+
+   Abrir http://localhost:5173
+
+3. USUARIOS DE PRUEBA  (todos con la clave 1234)
+   admin@servigest.ec        administrador
+   coordinador@servigest.ec  coordinador
+   tecnico@servigest.ec      tecnico
+   cliente@servigest.ec      cliente
+
+NOTAS
+- "npm run setup" crea la base, las tablas y los datos de prueba.
+  No hay que crear tablas a mano.
+- Si MySQL usa otro puerto, cambiar 3306 en las dos lineas del .env.
+- Si la clave de MySQL tiene @ : o / escribirla codificada (@ se escribe %40).
+- Si falla Prisma, se puede importar docs/base_datos.sql desde MySQL Workbench.
+- La documentacion completa esta en la carpeta docs:
+    docs/arquitectura.png        diagrama de arquitectura
+    docs/modelo_logico.png       modelo logico
+    docs/modelo_fisico.png       modelo fisico
+    docs/manual_tecnico.md       instalacion, configuracion y despliegue
+    docs/manual_usuario.md       uso por rol
+    docs/pruebas.md              informe de pruebas y defectos corregidos
+    docs/openapi.yaml            contrato de la API
+    docs/capturas/               capturas de la aplicacion
+
+Repositorio: https://github.com/luntp/servigest

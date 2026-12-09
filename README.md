@@ -29,7 +29,8 @@ servigest/
 | `docs/manual_tecnico.md` | Configuración, arquitectura, base de datos y despliegue |
 | `docs/manual_usuario.md` | Uso del sistema por rol |
 | `docs/pruebas.md` | Informe de pruebas, defectos y acciones correctivas |
-| `frontend/docs/openapi.yaml` | Contrato OpenAPI 3.0.3 (24 rutas, 38 operaciones) |
+| `docs/openapi.yaml` | Contrato OpenAPI 3.0.3 (24 rutas, 38 operaciones) |
+| `docs/base_datos.sql` | Respaldo completo: esquema y datos de prueba |
 
 ## Requisitos
 
@@ -174,4 +175,4 @@ Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{
 
 Aplicación integrada: autenticación con JWT, cambio y restablecimiento de clave, catálogos, solicitudes con asignación e historial, dashboard con filtros por fecha y evolución diaria, y notificaciones en vivo por SSE. El frontend consume la API real.
 
-Pruebas: 33 de backend y 20 de frontend, todas correctas (`npm run pruebas` y `npm test`). El detalle está en `docs/pruebas.md` y el contrato de la API en `frontend/docs/openapi.yaml`.
+Pruebas: 33 de backend y 20 de frontend, todas correctas (`npm run pruebas` y `npm test`). El detalle está en `docs/pruebas.md` y el contrato de la API en `docs/openapi.yaml` y en la ruta `/api-docs`.

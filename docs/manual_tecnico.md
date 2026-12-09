@@ -59,10 +59,9 @@ servigest/
     pruebas/                 Pruebas automatizadas
     src/                     API (rutas, middlewares, componentes, servicios, repositorios)
   frontend/
-    docs/openapi.yaml        Contrato de la API
     pruebas/                 Pruebas del frontend
     src/                     Aplicación React
-  docs/                      Diagramas y documentación
+  docs/                      Diagramas, contrato OpenAPI y documentación
 ```
 
 ---
@@ -157,6 +156,12 @@ Modelo físico y lógico en `docs/modelo_fisico.png` y `docs/modelo_logico.png`.
 
 La migración se encuentra en `backend/prisma/migrations/20261205064805_init/migration.sql` y es reproducible con `prisma migrate deploy`.
 
+Además se incluye `docs/base_datos.sql`, un respaldo completo con el esquema y los datos de prueba, que se puede importar sin ejecutar Node:
+
+```bash
+mysql -u root -p < docs/base_datos.sql
+```
+
 ### Respaldo y restauración
 
 ```bash
@@ -182,7 +187,7 @@ Cambio de clave: `PATCH /api/auth/clave` (usuario autenticado) y `PATCH /api/aut
 
 ## 8. Contrato de la API
 
-Especificación completa en `frontend/docs/openapi.yaml` (OpenAPI 3.0.3, 24 rutas y 38 operaciones).
+Especificación completa en `docs/openapi.yaml` (OpenAPI 3.0.3, 24 rutas y 38 operaciones). La interfaz de Swagger se abre en `http://localhost:3000/api-docs` y el archivo crudo en `http://localhost:3000/api/openapi.yaml`.
 
 | Método | Ruta | Descripción |
 |---|---|---|
