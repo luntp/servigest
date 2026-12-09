@@ -1,104 +1,48 @@
 # ServiGest
 
-Plataforma web para la gestión de solicitudes de servicios técnicos, asignación de recursos y seguimiento operativo.
+Plataforma web para gestionar solicitudes de servicios técnicos: registro, asignación de técnicos, seguimiento y cierre, con historial auditado y tablero de indicadores.
 
-## Estructura
+**Stack:** React 19 + Vite · Node.js 20 + Express 5 · Prisma 6 · MySQL 8
 
 ```
 servigest/
-  frontend/   Interfaz React (Vite)
-  backend/    API REST (Node.js + Express + Prisma)
+  frontend/   interfaz React
+  backend/    API REST con Express y Prisma
+  docs/       diagramas, manuales y contrato de la API
 ```
 
-## Integrantes
+---
 
-| Integrante | Responsabilidad |
-|---|---|
-| Damian Luis | Frontend, manual de usuario y video |
-| Anibal Chica | Base de datos, autenticación y deploy |
-| John Taday | Solicitudes, asignaciones e historial |
-| Xavier Salazar | Dashboard, notificaciones en tiempo real e integración |
+## Cómo ejecutarlo
 
-## Documentación
+**Requisitos:** Node.js 20.19 o superior y MySQL encendido (usuario que pueda crear bases, `root` sirve).
 
-| Archivo | Contenido |
-|---|---|
-| `docs/arquitectura.png` | Arquitectura: navegador, capas del servidor y base de datos |
-| `docs/modelo_logico.png` | Modelo lógico: entidades, atributos y relaciones |
-| `docs/modelo_fisico.png` | Modelo físico: las 10 tablas con tipos de datos |
-| `docs/manual_tecnico.md` | Configuración, arquitectura, base de datos y despliegue |
-| `docs/manual_usuario.md` | Uso del sistema por rol |
-| `docs/pruebas.md` | Informe de pruebas, defectos y acciones correctivas |
-| `docs/openapi.yaml` | Contrato OpenAPI 3.0.3 (24 rutas, 38 operaciones) |
-| `docs/base_datos.sql` | Respaldo completo: esquema y datos de prueba |
-
-## Requisitos
-
-- Node.js 20.19 o superior
-- MySQL 8 o MariaDB 10.6 o superior, con el servicio en ejecución
-- Un usuario de MySQL que pueda crear bases de datos (`root` sirve)
-
-## Backend
-
-### 1. Instalar dependencias
+### 1. Backend
 
 ```bash
 cd backend
 npm install
-```
-
-### 2. Crear el archivo de configuración
-
-```bash
 copy .env.example .env
 ```
 
-En Linux o Mac es `cp .env.example .env`.
-
-Abrir `.env` y cambiar el usuario, la clave y el puerto por los del MySQL propio:
+Abrir `.env` y poner el usuario y la clave de tu MySQL:
 
 ```
-DATABASE_URL="mysql://root:1234@localhost:3306/servigest_db"
-
-DB_HOST=localhost
+DATABASE_URL="mysql://root:TUCLAVE@localhost:3306/servigest_db"
 DB_USER=root
-DB_PASSWORD=1234
-DB_NAME=servigest_db
-DB_PORT=3306
+DB_PASSWORD=TUCLAVE
 ```
 
-- `DATABASE_URL` la usa Prisma.
-- Las variables `DB_*` las usa `mysql2` para el dashboard.
-
-Las dos tienen que apuntar al mismo servidor, al mismo usuario y a la misma base.
-
-### 3. Crear la base, las tablas y los datos
+Después:
 
 ```bash
 npm run setup
-```
-
-Ese comando ejecuta, en orden:
-
-| Paso | Qué hace |
-|---|---|
-| `node scripts/crear_base.js` | Crea la base `servigest_db` si no existe |
-| `prisma migrate deploy` | Crea las 10 tablas con la migración del repositorio |
-| `prisma generate` | Genera el cliente de Prisma |
-| `node prisma/seed.js` | Carga usuarios, clientes, técnicos, especialidades, categorías, parámetros y 6 solicitudes |
-
-El seed borra los registros anteriores y los vuelve a cargar, así que sirve para dejar el escenario limpio antes de una demostración (`npm run seed` repite solo ese último paso).
-
-### 4. Iniciar la API
-
-```bash
 npm run dev
 ```
 
-- API: `http://localhost:3000/api`
-- Estado del servicio: `GET /api/salud` (responde `{"api":"ok","base":"ok"}` si MySQL está conectado)
+`npm run setup` crea la base, las 10 tablas y los datos de prueba. No hay que crear nada a mano.
 
-## Frontend
+### 2. Frontend (otra terminal)
 
 ```bash
 cd frontend
@@ -106,36 +50,22 @@ npm install
 npm run dev
 ```
 
-Abrir `http://localhost:5173`. Si la API no está en `localhost:3000`, se puede cambiar creando `frontend/.env` con `VITE_API_URL=http://otro-host:3000/api`.
+### 3. Abrir
 
-## Ver la base de datos
-
-Los datos quedan en el servidor MySQL, no dentro de la carpeta del proyecto. Se puede revisar la base con cualquiera de estas opciones:
-
-| Opción | Cómo |
+| Qué | Dirección |
 |---|---|
-| phpMyAdmin | Abrir `http://localhost/phpmyadmin` y elegir `servigest_db` |
-| MySQL Workbench | Conectar a `127.0.0.1:3306` con el usuario y la clave del `.env` |
-| Prisma Studio | `cd backend` y `npx prisma studio` (abre `http://localhost:5555`) |
-| Consola | `mysql -u root -p` y después `USE servigest_db; SHOW TABLES;` |
+| Aplicación | http://localhost:5173 |
+| API | http://localhost:3000/api |
+| Documentación Swagger | http://localhost:3000/api-docs |
+| Estado del servicio | http://localhost:3000/api/salud |
 
-Tablas principales: `usuarios`, `clientes`, `tecnicos`, `especialidades`, `categorias_servicio`, `parametros_operativos`, `solicitudes`, `asignaciones`, `historial_solicitud` y `notificaciones`.
+Si MySQL usa otro puerto, cambiar `3306` en las dos líneas del `.env`. Si la clave tiene `@`, `:` o `/`, escribirla codificada (`@` → `%40`).
 
-## Errores frecuentes
-
-| Mensaje | Causa | Solución |
-|---|---|---|
-| `P1000: Authentication failed` | Usuario o clave incorrectos | Revisar `DB_USER` y `DB_PASSWORD` |
-| `P1001: Can't reach database server` | MySQL apagado o puerto equivocado | Encender el servicio y revisar `DB_PORT` |
-| `ECONNREFUSED 127.0.0.1:3306` | Lo mismo, desde `mysql2` | Ídem anterior |
-| `P3005: The database schema is not empty` | La base ya tenía tablas de otra versión | Borrar la base `servigest_db` y volver a correr `npm run setup` |
-| `EPERM ... query_engine-windows.dll.node` | La API estaba corriendo durante `prisma generate` | Detener la API y repetir `npm run setup` |
-| `Access denied for user ... (using password: YES)` | La clave tiene `@`, `:` o `/` sin codificar | Escribirla codificada (`@` → `%40`) |
-
+---
 
 ## Usuarios de prueba
 
-Todos usan la clave `1234`.
+Todos con la clave `1234`.
 
 | Correo | Rol |
 |---|---|
@@ -144,35 +74,66 @@ Todos usan la clave `1234`.
 | tecnico@servigest.ec | técnico |
 | cliente@servigest.ec | cliente |
 
-## Endpoints
+---
 
-| Método | Ruta | Descripción |
+## Qué hace
+
+El **cliente** registra la solicitud, el **coordinador** asigna el técnico según especialidad, disponibilidad y carga, el **técnico** la atiende y documenta la solución, y el cliente la **cierra**. El **administrador** gestiona catálogos, plazos y revisa los indicadores.
+
+Cada cambio de estado queda en el historial con usuario y fecha. Las notificaciones llegan sin recargar la página (SSE).
+
+---
+
+## Documentación
+
+| Archivo | Contenido |
+|---|---|
+| `docs/arquitectura.png` | Arquitectura por capas |
+| `docs/modelo_fisico.png` | Modelo físico: 10 tablas con tipos |
+| `docs/modelo_logico.png` | Modelo lógico: entidades y relaciones |
+| `docs/openapi.yaml` | Contrato OpenAPI 3.0.3 (24 rutas, 38 operaciones) |
+| `docs/manual_tecnico.md` | Configuración, instalación y despliegue |
+| `docs/manual_usuario.md` | Uso del sistema por rol |
+| `docs/pruebas.md` | Informe de pruebas y defectos corregidos |
+| `docs/capturas/` | Capturas de la aplicación en funcionamiento |
+| `docs/base_datos.sql` | Respaldo de la base: esquema y datos |
+
+La base también se puede importar sin Node, desde MySQL Workbench o con `mysql -u root -p < docs/base_datos.sql`.
+
+---
+
+## Pruebas
+
+```bash
+cd backend
+npm run pruebas     # 33 pruebas
+
+cd ../frontend
+npm test            # 20 pruebas
+```
+
+---
+
+## Si algo falla
+
+| Mensaje | Causa | Solución |
 |---|---|---|
-| POST | /api/auth/login | Iniciar sesión |
-| GET | /api/auth/perfil | Perfil autenticado |
-| PATCH | /api/auth/clave | Cambiar la clave propia |
-| PATCH | /api/auth/usuarios/:id/clave | Restablecer clave (solo administrador) |
-| GET | /api/solicitudes | Listado paginado y filtrado |
-| POST | /api/solicitudes | Registrar solicitud |
-| GET | /api/solicitudes/:id | Detalle de la solicitud |
-| PATCH | /api/solicitudes/:id/estado | Cambiar estado |
-| POST | /api/solicitudes/:id/asignaciones | Asignar técnico |
-| GET | /api/solicitudes/:id/historial | Historial de cambios |
-| GET | /api/dashboard/indicadores | Métricas del tablero (con `desde` y `hasta`) |
-| GET | /api/notificaciones | Notificaciones del usuario |
-| PATCH | /api/notificaciones/:id/leida | Marcar notificación como leída |
-| GET | /api/notificaciones/stream | Notificaciones en vivo por SSE (token en `?token=`) | |
+| `P1000` o `P1001` | Clave incorrecta o MySQL apagado | Revisar `DB_PASSWORD` y `DB_PORT` |
+| `Access denied for user` | La clave tiene `@`, `:` o `/` | Escribirla codificada (`@` → `%40`) |
+| `P3005` | La base tiene tablas de otra versión | Borrar `servigest_db` y repetir `npm run setup` |
+| `EPERM ... query_engine` | La API estaba corriendo | Detener la API y repetir `npm run setup` |
 
-Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos requieren rol administrador o coordinador; las escrituras de catálogos y parámetros, solo administrador. Las actualizaciones usan `PUT`.
+El resto de los problemas está en `docs/manual_tecnico.md`.
 
-Parámetros de `GET /api/solicitudes`: `page` (mayor o igual a 1), `limit` (1 a 50, por defecto 10), `estado`, `prioridad`, `clienteId`, `tecnicoId`, `desde`, `hasta`, `busqueda` y `sede`.
+---
 
-Cuerpo de `POST /api/solicitudes`: `{ categoriaId, prioridad, descripcion, sede, equipo, adjunto? }`. Si la crea un administrador o coordinador debe incluir `clienteId`; si la crea un cliente, se toma de su usuario.
+## Integrantes
 
-Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{ error: { code, message } }`.
+| Integrante | Aportación |
+|---|---|
+| Damian Luis | Modelo de datos, base del backend, dashboard, integración y documentación |
+| Anibal Chica | Autenticación, autorización por roles, catálogos y pruebas de seguridad |
+| John Taday | Solicitudes, asignaciones, historial y pruebas de integración |
+| Xavier Salazar | Frontend React, sesión, rutas protegidas y notificaciones en tiempo real |
 
-## Estado
-
-Aplicación integrada: autenticación con JWT, cambio y restablecimiento de clave, catálogos, solicitudes con asignación e historial, dashboard con filtros por fecha y evolución diaria, y notificaciones en vivo por SSE. El frontend consume la API real.
-
-Pruebas: 33 de backend y 20 de frontend, todas correctas (`npm run pruebas` y `npm test`). El detalle está en `docs/pruebas.md` y el contrato de la API en `docs/openapi.yaml` y en la ruta `/api-docs`.
+Repositorio: https://github.com/luntp/servigest
