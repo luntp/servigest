@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import TarjetaIndicador from "./TarjetaIndicador.jsx"
 import BarraIndicador from "./BarraIndicador.jsx"
+import EvolucionSolicitudes from "./EvolucionSolicitudes.jsx"
 import EmptyState from "../ui/EmptyState.jsx"
 import { cargarIndicadoresDashboard } from "../../services/dashboard_service.js"
 import {
@@ -11,15 +12,20 @@ import {
 } from "../../utils/formato.js"
 import "./dashboard.css"
 
+const FILTROS_VACIOS = { desde: "", hasta: "" }
+
 function Dashboard({ usuario }) {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(true)
+  const [filtros, setFiltros] = useState(FILTROS_VACIOS)
+  const [aplicados, setAplicados] = useState(FILTROS_VACIOS)
 
   useEffect(() => {
     let activo = true
     setCargando(true)
-    cargarIndicadoresDashboard()
+    setError(null)
+    cargarIndicadoresDashboard(aplicados)
       .then((respuesta) => {
         if (activo) setDatos(respuesta)
       })
@@ -32,23 +38,73 @@ function Dashboard({ usuario }) {
     return () => {
       activo = false
     }
-  }, [])
+  }, [aplicados])
+
+  const handleFiltro = (evento) => {
+    const { name, value } = evento.target
+    setFiltros((previo) => ({ ...previo, [name]: value }))
+  }
+
+  const aplicarFiltros = (evento) => {
+    evento.preventDefault()
+    setAplicados(filtros)
+  }
+
+  const limpiarFiltros = () => {
+    setFiltros(FILTROS_VACIOS)
+    setAplicados(FILTROS_VACIOS)
+  }
+
+  const formulario = (
+    <form className="dash-filtros" onSubmit={aplicarFiltros}>
+      <label>
+        Desde
+        <input type="date" name="desde" value={filtros.desde} onChange={handleFiltro} />
+      </label>
+      <label>
+        Hasta
+        <input type="date" name="hasta" value={filtros.hasta} onChange={handleFiltro} />
+      </label>
+      <button type="submit" className="btn btn-primary btn-sm">Filtrar</button>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={limpiarFiltros}>
+        Limpiar
+      </button>
+    </form>
+  )
 
   if (cargando) {
     return (
-      <EmptyState
-        titulo="Cargando dashboard"
-        mensaje="Consultando los indicadores al servidor."
-      />
+      <section>
+        <div className="ui-seccion">
+          <div>
+            <h2 className="ui-seccion-titulo">Panel de control</h2>
+            <p className="ui-seccion-sub">Indicadores calculados desde la base de datos</p>
+          </div>
+        </div>
+        {formulario}
+        <EmptyState
+          titulo="Cargando dashboard"
+          mensaje="Consultando los indicadores al servidor."
+        />
+      </section>
     )
   }
 
   if (error) {
     return (
-      <EmptyState
-        titulo="No fue posible cargar el dashboard"
-        mensaje={error.message || "El servidor no respondió correctamente."}
-      />
+      <section>
+        <div className="ui-seccion">
+          <div>
+            <h2 className="ui-seccion-titulo">Panel de control</h2>
+            <p className="ui-seccion-sub">Indicadores calculados desde la base de datos</p>
+          </div>
+        </div>
+        {formulario}
+        <EmptyState
+          titulo="No fue posible cargar el dashboard"
+          mensaje={error.message || "El servidor no respondió correctamente."}
+        />
+      </section>
     )
   }
 
@@ -76,8 +132,14 @@ function Dashboard({ usuario }) {
             solicitudes registradas.
           </p>
         </div>
-        <span className="dash-fecha">Indicadores del sistema</span>
+        <span className="dash-fecha">
+          {datos.filtros && (datos.filtros.desde || datos.filtros.hasta)
+            ? "Del " + (datos.filtros.desde || "inicio") + " al " + (datos.filtros.hasta || "hoy")
+            : "Indicadores del sistema"}
+        </span>
       </div>
+
+      {formulario}
 
       <div className="dash-kpis">
         <TarjetaIndicador
@@ -158,6 +220,15 @@ function Dashboard({ usuario }) {
           </div>
           <p className="ui-ayuda dash-nota">
             La carga considera solicitudes asignadas, en proceso y pendientes de información.
+          </p>
+        </div>
+
+        <div className="ui-panel">
+          <h3 className="ui-panel-titulo">Evolución de solicitudes registradas</h3>
+          <EvolucionSolicitudes datos={datos.evolucion} />
+          <p className="ui-ayuda dash-nota">
+            Cantidad de solicitudes registradas por día. Sin fechas seleccionadas muestra los
+            últimos 30 días.
           </p>
         </div>
       </div>

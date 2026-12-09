@@ -425,3 +425,44 @@
     font-size: 1.15rem;
   }
 }
+@media (max-width: 720px) {
+  .ui-modal-fondo {
+    padding: 0.75rem;
+  }
+
+  .ui-modal,
+  .ui-modal-grande {
+    max-width: 100%;
+  }
+
+  .ui-modal-cabecera,
+  .ui-modal-cuerpo {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+
+  .ui-seccion {
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  .ui-tabla {
+    min-width: 560px;
+  }
+}
+
+@media (max-width: 480px) {
+  .ui-tabla {
+    min-width: 480px;
+    font-size: 0.82rem;
+  }
+
+  .ui-tabla th,
+  .ui-tabla td {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .ui-acciones {
+    flex-wrap: wrap;
+  }
+}

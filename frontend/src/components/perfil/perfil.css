@@ -44,3 +44,51 @@
     font-size: 1.1rem;
   }
 }
+
+.perfil-clave {
+  display: grid;
+  gap: 0.6rem;
+  margin-bottom: 0.3rem;
+}
+
+.perfil-clave-campos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.perfil-clave-campo {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.78rem;
+  color: var(--color-texto-suave);
+  min-width: 180px;
+}
+
+.perfil-clave-campo input {
+  padding: 0.32rem 0.45rem;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-borde);
+  border-radius: 3px;
+  background: #ffffff;
+  color: var(--color-texto);
+}
+
+.perfil-clave-ok {
+  margin: 0;
+  color: var(--color-exito);
+  font-size: 0.82rem;
+}
+
+.perfil-clave-error {
+  margin: 0;
+  color: var(--color-error);
+  font-size: 0.82rem;
+}
+
+@media (max-width: 620px) {
+  .perfil-clave-campo {
+    min-width: 100%;
+  }
+}

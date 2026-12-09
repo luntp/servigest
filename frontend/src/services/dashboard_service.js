@@ -6,7 +6,7 @@ export function transformarIndicadoresDashboard(datos) {
   return datos
 }
 
-export async function cargarIndicadoresDashboard() {
-  const datos = await obtenerIndicadoresDashboard()
+export async function cargarIndicadoresDashboard(filtros = {}) {
+  const datos = await obtenerIndicadoresDashboard(filtros)
   return transformarIndicadoresDashboard(datos)
 }

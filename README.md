@@ -26,7 +26,10 @@ servigest/
 | `docs/arquitectura.png` | Arquitectura: navegador, capas del servidor y base de datos |
 | `docs/modelo_logico.png` | Modelo lógico: entidades, atributos y relaciones |
 | `docs/modelo_fisico.png` | Modelo físico: las 10 tablas con tipos de datos |
-| `docs/pruebas.md` | Pruebas del módulo de solicitudes |
+| `docs/manual_tecnico.md` | Configuración, arquitectura, base de datos y despliegue |
+| `docs/manual_usuario.md` | Uso del sistema por rol |
+| `docs/pruebas.md` | Informe de pruebas, defectos y acciones correctivas |
+| `frontend/docs/openapi.yaml` | Contrato OpenAPI 3.0.3 (24 rutas, 38 operaciones) |
 
 ## Requisitos
 
@@ -145,16 +148,19 @@ Todos usan la clave `1234`.
 | Método | Ruta | Descripción |
 |---|---|---|
 | POST | /api/auth/login | Iniciar sesión |
+| GET | /api/auth/perfil | Perfil autenticado |
+| PATCH | /api/auth/clave | Cambiar la clave propia |
+| PATCH | /api/auth/usuarios/:id/clave | Restablecer clave (solo administrador) |
 | GET | /api/solicitudes | Listado paginado y filtrado |
 | POST | /api/solicitudes | Registrar solicitud |
 | GET | /api/solicitudes/:id | Detalle de la solicitud |
 | PATCH | /api/solicitudes/:id/estado | Cambiar estado |
 | POST | /api/solicitudes/:id/asignaciones | Asignar técnico |
 | GET | /api/solicitudes/:id/historial | Historial de cambios |
-| GET | /api/dashboard/indicadores | Métricas del tablero |
+| GET | /api/dashboard/indicadores | Métricas del tablero (con `desde` y `hasta`) |
 | GET | /api/notificaciones | Notificaciones del usuario |
 | PATCH | /api/notificaciones/:id/leida | Marcar notificación como leída |
-| GET | /api/notificaciones/stream | Notificaciones en vivo por SSE (token en `?token=`) |
+| GET | /api/notificaciones/stream | Notificaciones en vivo por SSE (token en `?token=`) | |
 
 Catálogos: `GET/POST/PUT/DELETE` en `/api/clientes`, `/api/tecnicos`, `/api/especialidades`, `/api/categorias` y `/api/parametros`. Los GET de clientes y técnicos requieren rol administrador o coordinador; las escrituras de catálogos y parámetros, solo administrador. Las actualizaciones usan `PUT`.
 
@@ -166,4 +172,6 @@ Las respuestas exitosas usan `{ success, data, meta, message }` y los errores `{
 
 ## Estado
 
-Aplicación integrada: autenticación con JWT, catálogos, solicitudes con asignación e historial, dashboard calculado con `mysql2` y notificaciones en vivo por SSE. El frontend consume la API real.
+Aplicación integrada: autenticación con JWT, cambio y restablecimiento de clave, catálogos, solicitudes con asignación e historial, dashboard con filtros por fecha y evolución diaria, y notificaciones en vivo por SSE. El frontend consume la API real.
+
+Pruebas: 33 de backend y 20 de frontend, todas correctas (`npm run pruebas` y `npm test`). El detalle está en `docs/pruebas.md` y el contrato de la API en `frontend/docs/openapi.yaml`.
