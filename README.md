@@ -25,6 +25,8 @@ npm install
 copy .env.example .env
 ```
 
+En Linux o Mac es `cp .env.example .env` en lugar de `copy`.
+
 Abrir `.env` y poner el usuario y la clave de tu MySQL:
 
 ```
