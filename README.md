@@ -21,27 +21,69 @@ servigest/
 
 ## Requisitos
 
-- Node.js 20 o superior
-- MySQL 8 o MariaDB 10.6 o superior
+- Node.js 20.19 o superior
+- MySQL 8 o MariaDB 10.6 o superior, con el servicio en ejecución
+- Un usuario de MySQL que pueda crear bases de datos (`root` sirve)
 
 ## Backend
+
+### 1. Instalar dependencias
 
 ```bash
 cd backend
 npm install
 ```
 
-Copiar `.env.example` a `.env` y completar la conexión a MySQL. Después:
+### 2. Crear el archivo de configuración
+
+```bash
+copy .env.example .env
+```
+
+En Linux o Mac es `cp .env.example .env`.
+
+Abrir `.env` y cambiar el usuario, la clave y el puerto por los del MySQL propio:
+
+```
+DATABASE_URL="mysql://root:1234@localhost:3306/servigest_db"
+
+DB_HOST=localhost
+DB_USER=root
+DB_PASSWORD=1234
+DB_NAME=servigest_db
+DB_PORT=3306
+```
+
+- `DATABASE_URL` la usa Prisma.
+- Las variables `DB_*` las usa `mysql2` para el dashboard.
+
+Las dos tienen que apuntar al mismo servidor, al mismo usuario y a la misma base.
+
+### 3. Crear la base, las tablas y los datos
 
 ```bash
 npm run setup
+```
+
+Ese comando ejecuta, en orden:
+
+| Paso | Qué hace |
+|---|---|
+| `node scripts/crear_base.js` | Crea la base `servigest_db` si no existe |
+| `prisma migrate deploy` | Crea las 10 tablas con la migración del repositorio |
+| `prisma generate` | Genera el cliente de Prisma |
+| `node prisma/seed.js` | Carga usuarios, clientes, técnicos, especialidades, categorías, parámetros y 6 solicitudes |
+
+El seed borra los registros anteriores y los vuelve a cargar, así que sirve para dejar el escenario limpio antes de una demostración (`npm run seed` repite solo ese último paso).
+
+### 4. Iniciar la API
+
+```bash
 npm run dev
 ```
 
 - API: `http://localhost:3000/api`
-- Estado del servicio: `GET /api/salud`
-
-`npm run setup` crea la base si no existe, aplica la migración y carga los datos iniciales.
+- Estado del servicio: `GET /api/salud` (responde `{"api":"ok","base":"ok"}` si MySQL está conectado)
 
 ## Frontend
 
@@ -51,7 +93,32 @@ npm install
 npm run dev
 ```
 
-Abrir `http://localhost:5173`.
+Abrir `http://localhost:5173`. Si la API no está en `localhost:3000`, se puede cambiar creando `frontend/.env` con `VITE_API_URL=http://otro-host:3000/api`.
+
+## Ver la base de datos
+
+Los datos quedan en el servidor MySQL, no dentro de la carpeta del proyecto. Se puede revisar la base con cualquiera de estas opciones:
+
+| Opción | Cómo |
+|---|---|
+| phpMyAdmin | Abrir `http://localhost/phpmyadmin` y elegir `servigest_db` |
+| MySQL Workbench | Conectar a `127.0.0.1:3306` con el usuario y la clave del `.env` |
+| Prisma Studio | `cd backend` y `npx prisma studio` (abre `http://localhost:5555`) |
+| Consola | `mysql -u root -p` y después `USE servigest_db; SHOW TABLES;` |
+
+Tablas principales: `usuarios`, `clientes`, `tecnicos`, `especialidades`, `categorias_servicio`, `parametros_operativos`, `solicitudes`, `asignaciones`, `historial_solicitud` y `notificaciones`.
+
+## Errores frecuentes
+
+| Mensaje | Causa | Solución |
+|---|---|---|
+| `P1000: Authentication failed` | Usuario o clave incorrectos | Revisar `DB_USER` y `DB_PASSWORD` |
+| `P1001: Can't reach database server` | MySQL apagado o puerto equivocado | Encender el servicio y revisar `DB_PORT` |
+| `ECONNREFUSED 127.0.0.1:3306` | Lo mismo, desde `mysql2` | Ídem anterior |
+| `P3005: The database schema is not empty` | La base ya tenía tablas de otra versión | Borrar la base `servigest_db` y volver a correr `npm run setup` |
+| `EPERM ... query_engine-windows.dll.node` | La API estaba corriendo durante `prisma generate` | Detener la API y repetir `npm run setup` |
+| `Access denied for user ... (using password: YES)` | La clave tiene `@`, `:` o `/` sin codificar | Escribirla codificada (`@` → `%40`) |
+
 
 ## Usuarios de prueba
 

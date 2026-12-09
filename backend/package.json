@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
-    "setup": "prisma migrate dev && node prisma/seed.js",
+    "setup": "node scripts/crear_base.js && prisma migrate deploy && prisma generate && node prisma/seed.js",
     "seed": "node prisma/seed.js",
     "pruebas": "node --test pruebas/reglas.test.js pruebas/solicitudes.test.js pruebas/auth.test.js"
   },
